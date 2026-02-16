@@ -1,0 +1,97 @@
+﻿@model flyservice.Models.TravelPackage
+
+@{
+    ViewData["Title"] = "Change Package Price";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header text-white fw-bold"
+                     style="background-color:#4a148c;">
+                    Change Prices
+                </div>
+
+                <div class="card-body">
+
+                    <h5 class="mb-3">
+                        Package:
+                        <span class="fw-bold text-primary">
+                            @Model.Destination
+                        </span>
+                    </h5>
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success">
+                            @TempData["Success"]
+                        </div>
+                    }
+
+                    <form asp-action="ChangePrice" method="post">
+
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3"></div>
+
+                        <!-- Main Price -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Package Price
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input name="price"
+                                       value="@Model.Price"
+                                       type="number"
+                                       step="0.01"
+                                       min="1"
+                                       class="form-control" />
+                            </div>
+                            <span asp-validation-for="Price"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <!-- Extra Room Price -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                Extra Room Price
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input name="extraRoomPrice"
+                                       value="@Model.ExtraRoomPrice"
+                                       type="number"
+                                       step="0.01"
+                                       min="0"
+                                       class="form-control" />
+                            </div>
+                            <span asp-validation-for="ExtraRoomPrice"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100 fw-bold">
+                            Save Changes
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card-footer text-center bg-light">
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary btn-sm">
+                        ← Back to Packages
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

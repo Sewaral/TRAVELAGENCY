@@ -1,0 +1,989 @@
+@model flyservice.Models.TravelPackage
+@{
+    ViewData["Title"] = "Edit Travel Package";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<!-- Hero Header -->
+<div class="edit-package-hero">
+    <div class="container">
+        <div class="hero-content">
+            <div class="hero-icon-wrapper">
+                <i class="fa-solid fa-pen-to-square"></i>
+                </div>
+            <h1 class="hero-title">Edit Travel Package</h1>
+            <p class="hero-subtitle">Update package details and availability</p>
+            <a asp-action="Index" class="btn-back-link">
+                <i class="fa-solid fa-arrow-left me-2"></i> Back to List
+            </a>
+        </div>
+            </div>
+        </div>
+
+<div class="container my-5">
+            @if (TempData["Success"] != null)
+            {
+        <div class="alert alert-success alert-dismissible fade show success-alert-custom" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i>@TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+    <form asp-controller="TravelPackages" asp-action="Edit" method="post" enctype="multipart/form-data" class="package-form-card" id="travelForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger validation-summary-custom mb-4"></div>
+
+        <!-- Form Sections -->
+        <div class="form-sections-wrapper">
+            <!-- Basic Information Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fa-solid fa-info-circle"></i>
+                    </div>
+                    <h3 class="section-title">Basic Information</h3>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="Destination" class="form-label-enhanced">
+                                <i class="fa-solid fa-map-marker-alt me-2"></i>Destination
+                            </label>
+                            <input asp-for="Destination" class="form-control-enhanced" placeholder="e.g., Paris, Tokyo, New York" />
+                            <span asp-validation-for="Destination" class="validation-error"></span>
+                        </div>
+                        </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="Country" class="form-label-enhanced">
+                                <i class="fa-solid fa-globe me-2"></i>Country
+                            </label>
+                            <input asp-for="Country" class="form-control-enhanced" placeholder="e.g., France, Japan, USA" />
+                            <span asp-validation-for="Country" class="validation-error"></span>
+                        </div>
+                    </div>
+                </div>
+                        </div>
+
+            <!-- Dates Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <h3 class="section-title">Trip Dates</h3>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="StartDate" class="form-label-enhanced">
+                                <i class="fa-solid fa-plane-departure me-2"></i>Start Date
+                            </label>
+                            <input asp-for="StartDate" class="form-control-enhanced" type="date" id="StartDate" />
+                            <span asp-validation-for="StartDate" class="validation-error"></span>
+                            <div class="validation-message" id="StartDateError" style="display:none;"></div>
+                            </div>
+                        </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="EndDate" class="form-label-enhanced">
+                                <i class="fa-solid fa-plane-arrival me-2"></i>End Date
+                            </label>
+                            <input asp-for="EndDate" class="form-control-enhanced" type="date" id="EndDate" />
+                            <span asp-validation-for="EndDate" class="validation-error"></span>
+                            <div class="validation-message" id="EndDateError" style="display:none;"></div>
+                            </div>
+                        </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="BookingDeadline" class="form-label-enhanced">
+                                <i class="fa-solid fa-clock me-2"></i>Last Booking Date
+                            </label>
+                            <input asp-for="BookingDeadline" class="form-control-enhanced" type="date" id="BookingDeadline" />
+                            <span asp-validation-for="BookingDeadline" class="validation-error"></span>
+                            <div class="validation-message" id="BookingDeadlineError" style="display:none;"></div>
+                        </div>
+                        </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="CancellationDeadline" class="form-label-enhanced">
+                                <i class="fa-solid fa-calendar-xmark me-2"></i>Cancellation Deadline
+                            </label>
+                            <input asp-for="CancellationDeadline" class="form-control-enhanced" type="date" id="CancellationDeadline" />
+                            <span asp-validation-for="CancellationDeadline" class="validation-error"></span>
+                            <div class="validation-message" id="CancellationDeadlineError" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                        </div>
+
+            <!-- Pricing & Availability Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fa-solid fa-dollar-sign"></i>
+                    </div>
+                    <h3 class="section-title">Pricing & Availability</h3>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="Price" class="form-label-enhanced">
+                                <i class="fa-solid fa-tag me-2"></i>Base Price
+                            </label>
+                            <div class="input-group-enhanced">
+                                <span class="input-group-text-enhanced">$</span>
+                                <input asp-for="Price" class="form-control-enhanced" type="number" step="0.01" placeholder="0.00" id="Price" />
+                            </div>
+                            <span asp-validation-for="Price" class="validation-error"></span>
+                            <div class="validation-message" id="PriceError" style="display:none;"></div>
+                        </div>
+                        </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="AvailableRooms" class="form-label-enhanced">
+                                <i class="fa-solid fa-bed me-2"></i>Available Rooms
+                            </label>
+                            <div class="input-group-enhanced">
+                                <span class="input-group-text-enhanced"><i class="fa-solid fa-hotel"></i></span>
+                                <input asp-for="AvailableRooms" class="form-control-enhanced" type="number" min="0" placeholder="0" id="AvailableRooms" />
+                            </div>
+                            <span asp-validation-for="AvailableRooms" class="validation-error"></span>
+                            <div class="validation-message" id="AvailableRoomsError" style="display:none;"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="ExtraRoomPrice" class="form-label-enhanced">
+                                <i class="fa-solid fa-bed me-2"></i>Extra Room Price
+                            </label>
+                            <div class="input-group-enhanced">
+                                <span class="input-group-text-enhanced">$</span>
+                                <input asp-for="ExtraRoomPrice" class="form-control-enhanced" type="number" step="0.01" placeholder="0.00" />
+                            </div>
+                            <span asp-validation-for="ExtraRoomPrice" class="validation-error"></span>
+                            </div>
+                        </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="Type" class="form-label-enhanced">
+                                <i class="fa-solid fa-box me-2"></i>Package Type
+                            </label>
+                            <select asp-for="Type" asp-items="Html.GetEnumSelectList<flyservice.Models.PackageType>()" class="form-select-enhanced">
+                                <option value="">Select Type</option>
+                            </select>
+                            <span asp-validation-for="Type" class="validation-error"></span>
+                        </div>
+                        </div>
+
+                            <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="AgeLimit" class="form-label-enhanced">
+                                <i class="fa-solid fa-user-clock me-2"></i>Age Limit
+                            </label>
+                            <input asp-for="AgeLimit" class="form-control-enhanced" type="number" min="0" placeholder="e.g., 18" />
+                            <span asp-validation-for="AgeLimit" class="validation-error"></span>
+                        </div>
+                            </div>
+
+                            <div class="col-md-6">
+                        <div class="form-group-enhanced">
+                            <label asp-for="IsActive" class="form-label-enhanced">
+                                <i class="fa-solid fa-toggle-on me-2"></i>Package Status
+                            </label>
+                            <div class="form-check form-switch switch-enhanced">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch" id="IsActiveSwitch" />
+                                <label class="form-check-label" for="IsActiveSwitch">
+                                    <span id="statusText">@(Model.IsActive ? "Active" : "Inactive")</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                            </div>
+                        </div>
+
+            <!-- Description Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fa-solid fa-file-lines"></i>
+                    </div>
+                    <h3 class="section-title">Trip Description</h3>
+                </div>
+                <div class="form-group-enhanced">
+                    <label asp-for="TripDescription" class="form-label-enhanced">
+                        <i class="fa-solid fa-align-left me-2"></i>Description
+                    </label>
+                    <textarea asp-for="TripDescription" class="form-control-enhanced textarea-enhanced" rows="5" placeholder="Describe the trip, highlights, activities, and what makes it special..."></textarea>
+                    <span asp-validation-for="TripDescription" class="validation-error"></span>
+                            </div>
+                        </div>
+
+            <!-- Image Upload Section -->
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fa-solid fa-image"></i>
+                    </div>
+                    <h3 class="section-title">Package Image</h3>
+                </div>
+                <div class="form-group-enhanced">
+                    <label class="form-label-enhanced">
+                        <i class="fa-solid fa-upload me-2"></i>Upload New Image
+                    </label>
+                    <div class="file-upload-wrapper">
+                        <input type="file" name="ImageFile" class="file-input-enhanced" accept="image/*" id="imageFile" />
+                        <label for="imageFile" class="file-upload-label">
+                            <i class="fa-solid fa-cloud-arrow-up me-2"></i>
+                            <span class="file-upload-text">Choose an image file</span>
+                        </label>
+                            @if (!string.IsNullOrEmpty(Model.ImagePath))
+                            {
+                            <div class="current-image-wrapper">
+                                <p class="current-image-label">Current Image:</p>
+                                <img src="@Model.ImagePath" alt="Current Package Image" class="current-image" id="currentImage" />
+                            </div>
+                            }
+                        <div class="file-preview" id="filePreview" style="display:none;">
+                            <p class="preview-label">New Image Preview:</p>
+                            <img id="previewImage" src="" alt="Preview" />
+                        </div>
+                    </div>
+                        </div>
+                    </div>
+                </div>
+
+        <!-- Action Buttons -->
+        <div class="form-actions">
+            <a asp-action="Index" class="btn-cancel">
+                <i class="fa-solid fa-times me-2"></i>Cancel
+            </a>
+            <button type="submit" class="btn-submit-primary">
+                <i class="fa-solid fa-save me-2"></i>Save Changes
+            </button>
+                </div>
+            </form>
+        </div>
+
+@section Styles {
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --warning-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            --info-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+            min-height: 100vh;
+        }
+
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @@keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Hero Section */
+        .edit-package-hero {
+            background: var(--primary-gradient);
+            padding: 4rem 0;
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .edit-package-hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        .edit-package-hero::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -5%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 50%;
+            animation: pulse 5s ease-in-out infinite;
+        }
+
+        .hero-content {
+            text-align: center;
+            color: white;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero-icon-wrapper {
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2rem;
+            border: 3px solid rgba(255,255,255,0.3);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        .hero-icon-wrapper i {
+            font-size: 3rem;
+            color: white;
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            opacity: 0.95;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-back-link {
+            display: inline-flex;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            padding: 0.75rem 1.5rem;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            border: 2px solid rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-back-link:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateX(-5px);
+            color: white;
+        }
+
+        /* Form Card */
+        .package-form-card {
+            background: white;
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            border: none;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        /* Form Sections */
+        .form-sections-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+        }
+
+        .form-section {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+            animation: slideInRight 0.6s ease-out both;
+        }
+
+        .form-section:nth-child(1) { animation-delay: 0.1s; }
+        .form-section:nth-child(2) { animation-delay: 0.2s; }
+        .form-section:nth-child(3) { animation-delay: 0.3s; }
+        .form-section:nth-child(4) { animation-delay: 0.4s; }
+        .form-section:nth-child(5) { animation-delay: 0.5s; }
+
+        .form-section:hover {
+            border-color: #667eea;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.15);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .section-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--primary-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        /* Form Groups */
+        .form-group-enhanced {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label-enhanced {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            font-size: 0.95rem;
+        }
+
+        .form-label-enhanced i {
+            color: #667eea;
+            width: 20px;
+        }
+
+        .form-control-enhanced,
+        .form-select-enhanced {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 0.875rem 1.25rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-control-enhanced:focus,
+        .form-select-enhanced:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            outline: none;
+        }
+
+        .textarea-enhanced {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* Input Groups */
+        .input-group-enhanced {
+            display: flex;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .input-group-enhanced:focus-within {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-group-text-enhanced {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border: none;
+            padding: 0.875rem 1rem;
+            color: #667eea;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-group-enhanced .form-control-enhanced {
+            border: none;
+            border-radius: 0;
+        }
+
+        /* Switch */
+        .switch-enhanced {
+            padding: 1rem;
+            background: white;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .switch-enhanced .form-check-input {
+            width: 3rem;
+            height: 1.5rem;
+            cursor: pointer;
+        }
+
+        .switch-enhanced .form-check-label {
+            margin-left: 1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        /* File Upload */
+        .file-upload-wrapper {
+            position: relative;
+        }
+
+        .file-input-enhanced {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .file-upload-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border: 3px dashed #cbd5e1;
+            border-radius: 16px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .file-upload-label:hover {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #667eea;
+        }
+
+        .file-upload-text {
+            margin-left: 0.5rem;
+        }
+
+        .current-image-wrapper {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .current-image-label {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.75rem;
+        }
+
+        .current-image {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .file-preview {
+            margin-top: 1rem;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+            padding: 1rem;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+
+        .preview-label {
+            font-weight: 600;
+            color: #059669;
+            margin-bottom: 0.75rem;
+        }
+
+        .file-preview img {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        /* Validation */
+        .validation-error {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            display: block;
+        }
+
+        .validation-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: #fef2f2;
+            border-radius: 8px;
+            border-left: 3px solid #ef4444;
+        }
+
+        .validation-summary-custom {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border: 2px solid #ef4444;
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        /* Alerts */
+        .success-alert-custom {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border: 2px solid #10b981;
+            border-radius: 12px;
+            color: #065f46;
+            font-weight: 600;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        /* Action Buttons */
+        .form-actions {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 2px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn-submit-primary {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 1.25rem 3rem;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-submit-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-cancel {
+            background: white;
+            color: #64748b;
+            border: 2px solid #e2e8f0;
+            padding: 1.25rem 2.5rem;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-cancel:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: #475569;
+            transform: translateY(-2px);
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .package-form-card {
+                padding: 1.5rem;
+            }
+
+            .form-section {
+                padding: 1.5rem;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .btn-submit-primary,
+            .btn-cancel {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Status toggle text update
+        document.getElementById("IsActiveSwitch")?.addEventListener("change", function() {
+            const statusText = document.getElementById("statusText");
+            if (statusText) {
+                statusText.textContent = this.checked ? "Active" : "Inactive";
+            }
+        });
+
+        // Image Preview
+        document.getElementById("imageFile")?.addEventListener("change", function(e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById("filePreview");
+            const previewImage = document.getElementById("previewImage");
+            const currentImage = document.getElementById("currentImage");
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    preview.style.display = "block";
+                    if (currentImage) {
+                        currentImage.style.opacity = "0.5";
+                    }
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = "none";
+                if (currentImage) {
+                    currentImage.style.opacity = "1";
+                }
+            }
+        });
+
+        // Real-time validation functions
+        function validateStartDate() {
+            const startDate = document.getElementById("StartDate");
+            const errorDiv = document.getElementById("StartDateError");
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            if (!startDate.value) {
+                errorDiv.style.display = "none";
+                return true;
+            }
+
+            const selectedDate = new Date(startDate.value);
+            selectedDate.setHours(0, 0, 0, 0);
+
+            if (selectedDate < today) {
+                errorDiv.textContent = "⚠️ Start date cannot be in the past!";
+                errorDiv.style.display = "block";
+                startDate.classList.add("is-invalid");
+                return false;
+            } else {
+                errorDiv.style.display = "none";
+                startDate.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        function validateEndDate() {
+            const startDate = document.getElementById("StartDate");
+            const endDate = document.getElementById("EndDate");
+            const errorDiv = document.getElementById("EndDateError");
+            
+            if (!endDate.value || !startDate.value) {
+                errorDiv.style.display = "none";
+                return true;
+            }
+
+            const start = new Date(startDate.value);
+            const end = new Date(endDate.value);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (end < today) {
+                errorDiv.textContent = "⚠️ End date cannot be in the past!";
+                errorDiv.style.display = "block";
+                endDate.classList.add("is-invalid");
+                return false;
+            } else if (end <= start) {
+                errorDiv.textContent = "⚠️ End date must be after start date!";
+                errorDiv.style.display = "block";
+                endDate.classList.add("is-invalid");
+                return false;
+            } else {
+                errorDiv.style.display = "none";
+                endDate.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        function validateBookingDeadline() {
+            const startDate = document.getElementById("StartDate");
+            const bookingDeadline = document.getElementById("BookingDeadline");
+            const errorDiv = document.getElementById("BookingDeadlineError");
+            
+            if (!bookingDeadline.value || !startDate.value) {
+                errorDiv.style.display = "none";
+                return true;
+            }
+
+            const start = new Date(startDate.value);
+            const deadline = new Date(bookingDeadline.value);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (deadline < today) {
+                errorDiv.textContent = "⚠️ Booking deadline cannot be in the past!";
+                errorDiv.style.display = "block";
+                bookingDeadline.classList.add("is-invalid");
+                return false;
+            } else if (deadline >= start) {
+                errorDiv.textContent = "⚠️ Booking deadline must be before trip start date!";
+                errorDiv.style.display = "block";
+                bookingDeadline.classList.add("is-invalid");
+                return false;
+            } else {
+                errorDiv.style.display = "none";
+                bookingDeadline.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        function validateCancellationDeadline() {
+            const startDate = document.getElementById("StartDate");
+            const cancellationDeadline = document.getElementById("CancellationDeadline");
+            const errorDiv = document.getElementById("CancellationDeadlineError");
+            
+            if (!cancellationDeadline.value || !startDate.value) {
+                errorDiv.style.display = "none";
+                return true;
+            }
+
+            const start = new Date(startDate.value);
+            const deadline = new Date(cancellationDeadline.value);
+
+            if (deadline > start) {
+                errorDiv.textContent = "⚠️ Cancellation deadline must be on or before trip start date!";
+                errorDiv.style.display = "block";
+                cancellationDeadline.classList.add("is-invalid");
+                return false;
+            } else {
+                errorDiv.style.display = "none";
+                cancellationDeadline.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        function validatePrice() {
+            const price = document.getElementById("Price");
+            const errorDiv = document.getElementById("PriceError");
+            
+            if (!price.value) {
+                errorDiv.style.display = "none";
+                return true;
+            }
+
+            const priceValue = parseFloat(price.value);
+            if (priceValue <= 0) {
+                errorDiv.textContent = "⚠️ Price must be greater than 0!";
+                errorDiv.style.display = "block";
+                price.classList.add("is-invalid");
+                return false;
+            } else {
+                errorDiv.style.display = "none";
+                price.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        function validateAvailableRooms() {
+            const rooms = document.getElementById("AvailableRooms");
+            const errorDiv = document.getElementById("AvailableRoomsError");
+            
+            if (!rooms.value) {
+                errorDiv.style.display = "none";
+                return true;
+            }
+
+            const roomsValue = parseInt(rooms.value);
+            if (roomsValue <= 0) {
+                errorDiv.textContent = "⚠️ Available rooms must be greater than 0!";
+                errorDiv.style.display = "block";
+                rooms.classList.add("is-invalid");
+                return false;
+            } else {
+                errorDiv.style.display = "none";
+                rooms.classList.remove("is-invalid");
+                return true;
+            }
+        }
+
+        // Attach event listeners
+        document.getElementById("StartDate")?.addEventListener("blur", function() {
+            validateStartDate();
+            validateEndDate();
+            validateBookingDeadline();
+            validateCancellationDeadline();
+        });
+
+        document.getElementById("EndDate")?.addEventListener("blur", validateEndDate);
+        document.getElementById("BookingDeadline")?.addEventListener("blur", validateBookingDeadline);
+        document.getElementById("CancellationDeadline")?.addEventListener("blur", validateCancellationDeadline);
+        document.getElementById("Price")?.addEventListener("blur", validatePrice);
+        document.getElementById("AvailableRooms")?.addEventListener("blur", validateAvailableRooms);
+
+        // Form submission validation
+        document.getElementById("travelForm").addEventListener("submit", function(e) {
+            let isValid = true;
+            isValid = validateStartDate() && isValid;
+            isValid = validateEndDate() && isValid;
+            isValid = validateBookingDeadline() && isValid;
+            isValid = validateCancellationDeadline() && isValid;
+            isValid = validatePrice() && isValid;
+            isValid = validateAvailableRooms() && isValid;
+
+            if (!isValid) {
+                e.preventDefault();
+                alert("Please fix the validation errors before submitting.");
+            }
+        });
+    </script>
+}

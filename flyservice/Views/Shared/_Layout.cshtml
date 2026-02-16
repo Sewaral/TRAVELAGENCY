@@ -1,0 +1,146 @@
+﻿@using Microsoft.AspNetCore.Http
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - FlyService</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+
+    <style>
+        body {
+            background-color: #2FA4F7;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: #2FA4F7 !important;
+        }
+
+            .navbar .navbar-brand, .navbar .nav-link {
+                color: white !important;
+                font-weight: 600;
+            }
+
+        main {
+            background-color: #2FA4F7;
+        }
+
+        footer {
+            background-color: #2FA4F7;
+            color: white;
+        }
+
+        .nav-pill {
+            border-radius: 999px;
+            padding: .45rem .9rem;
+            background: rgba(255,255,255,.14);
+            border: 1px solid rgba(255,255,255,.20);
+        }
+
+            .nav-pill:hover {
+                background: rgba(255,255,255,.22);
+            }
+
+        .badge-soft {
+            background: rgba(255,255,255,.22);
+            border: 1px solid rgba(255,255,255,.28);
+            color: white;
+        }
+    </style>
+
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+
+    @{
+        int? userId = Context.Session.GetInt32("UserId");
+        bool isUser = userId.HasValue;
+
+        bool isAdmin = !string.IsNullOrEmpty(Context.Session.GetString("AdminLogged"));
+    }
+
+    <nav class="navbar navbar-expand-lg">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fa-solid fa-plane-departure me-2"></i>FlyService
+            </a>
+
+            <div class="d-flex gap-2 align-items-center">
+
+                @* Admin links *@
+                @if (isAdmin)
+                {
+                    <a class="nav-link nav-pill" href="/Admin/Dashboard">
+                        <i class="fa-solid fa-gauge-high me-1"></i>Dashboard
+                    </a>
+                    <a class="nav-link nav-pill text-white" href="/Admin/Logout">
+                        <i class="fa-solid fa-right-from-bracket me-1"></i>Logout
+                    </a>
+                }
+                else
+                {
+                    @* User links *@
+                    @if (isUser)
+                    {
+                        <a class="nav-link nav-pill" href="/Trips/Shop">
+                            <i class="fa-solid fa-shop me-1"></i>Shop
+                        </a>
+
+                        <a class="nav-link nav-pill" href="/Trips/MyTrips">
+                            <i class="fa-solid fa-suitcase-rolling me-1"></i>My Trips
+                        </a>
+
+                        <a class="nav-link nav-pill" href="/Notifications">
+                            <i class="fa-solid fa-bell me-1"></i>Notifications
+                            @await Component.InvokeAsync("NotificationCount")
+                        </a>
+
+                        <a class="nav-link nav-pill" href="/Feedback">
+                            <i class="fa-solid fa-star me-1"></i>Rate System
+                        </a>
+
+                        <a class="nav-link nav-pill" href="/Trips/Cart">
+                            <i class="fa-solid fa-cart-shopping me-1"></i>Cart
+                            <span class="badge badge-soft ms-1">@((ViewBag.CartCount ?? 0))</span>
+                        </a>
+
+                        <a class="nav-link nav-pill" href="/Auth/Logout">
+                            <i class="fa-solid fa-right-from-bracket me-1"></i>Logout
+                        </a>
+                    }
+                    else
+                    {
+                        <a class="nav-link nav-pill" href="/Auth/Login">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i>Login
+                        </a>
+                        <a class="nav-link nav-pill" href="/Auth/Register">
+                            <i class="fa-solid fa-user-plus me-1"></i>Register
+                        </a>
+                        <a class="nav-link nav-pill bg-danger border-0" href="/Admin/Login">
+                            <i class="fa-solid fa-user-shield me-1"></i>Admin
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </nav>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="text-center py-3">
+        <small>© @DateTime.Now.Year FlyService</small>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @RenderSection("Scripts", required: false)
+
+</body>
+</html>

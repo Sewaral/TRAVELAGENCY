@@ -1,0 +1,323 @@
+@model List<CartItem>
+
+@{
+    ViewData["Title"] = "Your Cart";
+    decimal total = 0;
+}
+
+<style>
+    .cart-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .cart-header {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    
+    .cart-item-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        border-left: 4px solid #667eea;
+    }
+    
+    .cart-item-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .cart-item-card.waiting {
+        border-left-color: #ffc107;
+        background: linear-gradient(to right, #fff9e6 0%, #ffffff 100%);
+    }
+    
+    .destination-name {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 0.5rem;
+    }
+    
+    .package-details {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+    }
+    
+    .detail-badge {
+        background: #f7fafc;
+        padding: 0.4rem 0.8rem;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        color: #4a5568;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    
+    .price-display {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #667eea;
+        text-align: right;
+    }
+    
+    .total-summary {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        margin-top: 2rem;
+    }
+    
+    .total-amount {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #667eea;
+        text-align: center;
+        margin: 1rem 0;
+    }
+    
+    .empty-cart {
+        background: white;
+        border-radius: 20px;
+        padding: 4rem 2rem;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    
+    .empty-cart-icon {
+        font-size: 5rem;
+        color: #cbd5e0;
+        margin-bottom: 1.5rem;
+    }
+    
+    .btn-modern {
+        border-radius: 12px;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: none;
+    }
+    
+    .btn-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    
+    .btn-primary-modern {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .checkbox-modern {
+        width: 24px;
+        height: 24px;
+        cursor: pointer;
+        accent-color: #667eea;
+    }
+    
+    .remove-btn {
+        background: #fee;
+        color: #e53e3e;
+        border: none;
+        border-radius: 10px;
+        padding: 0.5rem 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .remove-btn:hover {
+        background: #e53e3e;
+        color: white;
+        transform: scale(1.05);
+    }
+    
+    .waiting-badge {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+        color: white;
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: inline-block;
+        margin-top: 0.5rem;
+    }
+</style>
+
+<div class="cart-container">
+    <div class="container">
+        <div class="cart-header text-center">
+            <h1 class="display-4 fw-bold mb-2" style="color: #2d3748;">
+                <i class="bi bi-cart-check me-2" style="color: #667eea;"></i>
+                Your Shopping Cart
+            </h1>
+            <p class="text-muted mb-0">Review your selected travel packages</p>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="empty-cart">
+                <i class="bi bi-cart-x empty-cart-icon"></i>
+                <h3 class="fw-bold mb-3" style="color: #2d3748;">Your cart is empty</h3>
+                <p class="text-muted mb-4" style="font-size: 1.1rem;">
+                    You haven't added any trips yet.<br />
+                    Go to the shopping page and start planning your next adventure ✈️
+                </p>
+                <a asp-action="Shop" class="btn btn-primary-modern btn-modern btn-lg">
+                    <i class="bi bi-bag me-2"></i>
+                    Start Shopping
+                </a>
+            </div>
+
+            return;
+        }
+
+        <form asp-action="CheckoutSelected" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="row">
+                <div class="col-lg-8">
+                    @foreach (var item in Model)
+                    {
+                        bool canBuy = !item.IsWaitingListItem || item.AvailableForPurchase;
+
+                        if (canBuy)
+                        {
+                            total += item.TotalPrice;
+                        }
+
+                        <div class="cart-item-card @(canBuy ? "" : "waiting")">
+                            <div class="row align-items-center">
+                                <div class="col-md-1 text-center">
+                                    @if (canBuy)
+                                    {
+                                        <input type="checkbox"
+                                               name="SelectedCartItemIds"
+                                               value="@item.Id"
+                                               class="checkbox-modern"
+                                               checked />
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-clock-history text-warning" style="font-size: 1.5rem;"></i>
+                                    }
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="destination-name">
+                                        <i class="bi bi-geo-alt-fill me-2" style="color: #667eea;"></i>
+                                        @item.TravelPackage?.Destination
+                                    </div>
+                                    
+                                    <div class="package-details">
+                                        <span class="detail-badge">
+                                            <i class="bi bi-door-open"></i>
+                                            @item.NumberOfRooms @(item.NumberOfRooms == 1 ? "Room" : "Rooms")
+                                        </span>
+                                        <span class="detail-badge">
+                                            <i class="bi bi-people"></i>
+                                            @item.NumberOfPeople @(item.NumberOfPeople == 1 ? "Person" : "People")
+                                        </span>
+                                        @if (item.ExtraRooms > 0)
+                                        {
+                                            <span class="detail-badge">
+                                                <i class="bi bi-plus-circle"></i>
+                                                @item.ExtraRooms Extra Room(s)
+                                            </span>
+                                        }
+                                    </div>
+
+                                    @if (item.TravelPackage != null)
+                                    {
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                <i class="bi bi-calendar3 me-1"></i>
+                                                @item.TravelPackage.StartDate.ToString("MMM dd, yyyy") - @item.TravelPackage.EndDate.ToString("MMM dd, yyyy")
+                                            </small>
+                                        </div>
+                                    }
+
+                                    @if (item.IsWaitingListItem && !item.AvailableForPurchase)
+                                    {
+                                        <span class="waiting-badge">
+                                            <i class="bi bi-hourglass-split me-1"></i>
+                                            Waiting List - Not Available Yet
+                                        </span>
+                                    }
+                                    else if (item.IsWaitingListItem && item.AvailableForPurchase)
+                                    {
+                                        <span class="badge bg-success mt-2">
+                                            <i class="bi bi-check-circle me-1"></i>
+                                            Available for Purchase
+                                        </span>
+                                    }
+                                </div>
+
+                                <div class="col-md-3 text-end">
+                                    <div class="price-display">
+                                        $@item.TotalPrice.ToString("N2")
+                                    </div>
+                                </div>
+
+                                <div class="col-md-2 text-end">
+                                    <button type="submit"
+                                            class="remove-btn"
+                                            formaction="@Url.Action("RemoveFromCart", "Trips")"
+                                            formmethod="post"
+                                            onclick="return confirm('Are you sure you want to remove this package?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="cartItemId" value="@item.Id" />
+                                        <i class="bi bi-trash me-1"></i>
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="total-summary">
+                        <h4 class="fw-bold mb-3 text-center" style="color: #2d3748;">
+                            <i class="bi bi-receipt me-2"></i>
+                            Order Summary
+                        </h4>
+                        
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Items:</span>
+                            <span class="fw-semibold">@Model.Count(c => !c.IsWaitingListItem || c.AvailableForPurchase)</span>
+                        </div>
+                        
+                        <hr style="margin: 1.5rem 0;" />
+                        
+                        <div class="total-amount">
+                            $@total.ToString("N2")
+                        </div>
+                        
+                        <p class="text-center text-muted mb-4">Total Amount</p>
+                        
+                        <button type="submit" class="btn btn-primary-modern btn-modern w-100 btn-lg">
+                            <i class="bi bi-credit-card me-2"></i>
+                            Proceed to Checkout
+                        </button>
+                        
+                        <a asp-action="Shop" class="btn btn-outline-secondary btn-modern w-100 mt-3">
+                            <i class="bi bi-arrow-left me-2"></i>
+                            Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

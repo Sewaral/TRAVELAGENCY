@@ -1,0 +1,748 @@
+@model List<flyservice.Models.Notification>
+@{
+    ViewData["Title"] = "My Notifications";
+    int unreadCount = ViewBag.UnreadCount ?? 0;
+    int totalCount = ViewBag.TotalCount ?? 0;
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<!-- Hero Header -->
+<div class="notifications-hero">
+    <div class="container">
+        <div class="hero-content">
+            <div class="hero-icon-wrapper">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <h1 class="hero-title">My Notifications</h1>
+            <p class="hero-subtitle">Stay updated with all your travel notifications</p>
+        </div>
+    </div>
+</div>
+
+<div class="container my-5">
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="stats-icon" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <div class="stats-content">
+                    <div class="stats-number">@totalCount</div>
+                    <div class="stats-label">Total Notifications</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="stats-icon" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                    <i class="fa-solid fa-envelope-circle-check"></i>
+                </div>
+                <div class="stats-content">
+                    <div class="stats-number">@unreadCount</div>
+                    <div class="stats-label">Unread</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="stats-icon" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                    <i class="fa-solid fa-check-double"></i>
+                </div>
+                <div class="stats-content">
+                    <div class="stats-number">@(totalCount - unreadCount)</div>
+                    <div class="stats-label">Read</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Bar -->
+    @if (Model.Any())
+    {
+        <div class="action-bar mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h3 class="mb-0 fw-bold">All Notifications</h3>
+                    <p class="text-muted mb-0 small">Manage your notifications</p>
+                </div>
+                <div class="d-flex gap-2">
+                    @if (unreadCount > 0)
+                    {
+                        <button class="btn-action" id="markAllReadBtn">
+                            <i class="fa-solid fa-check-double me-2"></i>Mark All as Read
+                        </button>
+                    }
+                    <a asp-controller="Trips" asp-action="Shop" class="btn-action-secondary">
+                        <i class="fa-solid fa-arrow-left me-2"></i>Back to Shop
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Notifications List -->
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fa-solid fa-bell-slash"></i>
+            </div>
+            <h3 class="empty-title">No Notifications</h3>
+            <p class="empty-text">You don't have any notifications yet. We'll notify you about important updates!</p>
+            <a asp-controller="Trips" asp-action="Shop" class="btn-primary-empty">
+                <i class="fa-solid fa-store me-2"></i>Browse Travel Packages
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="notifications-list">
+            @foreach (var notification in Model)
+            {
+                <div class="notification-card @(notification.IsRead ? "read" : "unread")" data-id="@notification.Id">
+                    <div class="notification-indicator"></div>
+                    <div class="notification-content">
+                        <div class="notification-header">
+                            <div class="notification-type-icon type-@notification.Type.ToString().ToLower()">
+                                @switch (notification.Type)
+                                {
+                                    case flyservice.Models.NotificationType.Success:
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        break;
+                                    case flyservice.Models.NotificationType.Warning:
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                        break;
+                                    case flyservice.Models.NotificationType.Error:
+                                        <i class="fa-solid fa-circle-xmark"></i>
+                                        break;
+                                    case flyservice.Models.NotificationType.WaitingList:
+                                        <i class="fa-solid fa-hourglass-half"></i>
+                                        break;
+                                    case flyservice.Models.NotificationType.Order:
+                                        <i class="fa-solid fa-receipt"></i>
+                                        break;
+                                    case flyservice.Models.NotificationType.Payment:
+                                        <i class="fa-solid fa-credit-card"></i>
+                                        break;
+                                    default:
+                                        <i class="fa-solid fa-circle-info"></i>
+                                        break;
+                                }
+                            </div>
+                            <div class="notification-title-section">
+                                <h4 class="notification-title">@notification.Title</h4>
+                                <div class="notification-meta">
+                                    <span class="notification-date">
+                                        <i class="fa-solid fa-clock me-1"></i>
+                                        @notification.CreatedAt.ToString("MMM dd, yyyy 'at' HH:mm")
+                                    </span>
+                                    @if (!notification.IsRead)
+                                    {
+                                        <span class="notification-badge">New</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="notification-actions">
+                                @if (!notification.IsRead)
+                                {
+                                    <button class="btn-mark-read" data-id="@notification.Id" title="Mark as read">
+                                        <i class="fa-solid fa-check"></i>
+                                    </button>
+                                }
+                                <button class="btn-delete" data-id="@notification.Id" title="Delete">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="notification-message">
+                            <p>@notification.Message</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --warning-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            --info-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+            min-height: 100vh;
+        }
+
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @@keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Hero Section */
+        .notifications-hero {
+            background: var(--primary-gradient);
+            padding: 4rem 0;
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .notifications-hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        .notifications-hero::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -5%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 50%;
+            animation: pulse 5s ease-in-out infinite;
+        }
+
+        .hero-content {
+            text-align: center;
+            color: white;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero-icon-wrapper {
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2rem;
+            border: 3px solid rgba(255,255,255,0.3);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        .hero-icon-wrapper i {
+            font-size: 3rem;
+            color: white;
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            opacity: 0.95;
+        }
+
+        /* Statistics Cards */
+        .stats-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.6s ease-out both;
+        }
+
+        .stats-card:nth-child(1) { animation-delay: 0.1s; }
+        .stats-card:nth-child(2) { animation-delay: 0.2s; }
+        .stats-card:nth-child(3) { animation-delay: 0.3s; }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .stats-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .stats-content {
+            flex: 1;
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #1e293b;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .stats-label {
+            color: #64748b;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Action Bar */
+        .action-bar {
+            background: white;
+            border-radius: 20px;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .btn-action {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-action-secondary {
+            background: white;
+            color: #64748b;
+            border: 2px solid #e2e8f0;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-action-secondary:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: #475569;
+        }
+
+        /* Notifications List */
+        .notifications-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .notification-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+            animation: slideInRight 0.5s ease-out both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .notification-card:nth-child(1) { animation-delay: 0.1s; }
+        .notification-card:nth-child(2) { animation-delay: 0.2s; }
+        .notification-card:nth-child(3) { animation-delay: 0.3s; }
+        .notification-card:nth-child(4) { animation-delay: 0.4s; }
+        .notification-card:nth-child(5) { animation-delay: 0.5s; }
+
+        .notification-card.unread {
+            border-left-color: #3b82f6;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+        }
+
+        .notification-card.read {
+            opacity: 0.85;
+        }
+
+        .notification-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        }
+
+        .notification-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--info-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .notification-card.unread .notification-indicator {
+            opacity: 1;
+        }
+
+        .notification-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .notification-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .notification-type-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .notification-type-icon.type-info {
+            background: var(--info-gradient);
+        }
+
+        .notification-type-icon.type-success {
+            background: var(--success-gradient);
+        }
+
+        .notification-type-icon.type-warning {
+            background: var(--warning-gradient);
+        }
+
+        .notification-type-icon.type-error {
+            background: var(--danger-gradient);
+        }
+
+        .notification-type-icon.type-waitinglist {
+            background: var(--warning-gradient);
+        }
+
+        .notification-type-icon.type-order {
+            background: var(--info-gradient);
+        }
+
+        .notification-type-icon.type-payment {
+            background: var(--success-gradient);
+        }
+
+        .notification-title-section {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+        }
+
+        .notification-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .notification-date {
+            color: #64748b;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-badge {
+            background: var(--info-gradient);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-mark-read,
+        .btn-delete {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-size: 0.875rem;
+        }
+
+        .btn-mark-read {
+            background: var(--success-gradient);
+        }
+
+        .btn-mark-read:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-delete {
+            background: var(--danger-gradient);
+        }
+
+        .btn-delete:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .notification-message {
+            color: #475569;
+            line-height: 1.6;
+            padding-left: 62px;
+        }
+
+        .notification-message p {
+            margin: 0;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 5rem 2rem;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .empty-icon {
+            font-size: 5rem;
+            color: #cbd5e1;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1rem;
+        }
+
+        .empty-text {
+            color: #64748b;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .btn-primary-empty {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary-empty:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .stats-card {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .notification-header {
+                flex-wrap: wrap;
+            }
+
+            .notification-message {
+                padding-left: 0;
+            }
+        }
+    </style>
+}
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+    <script>
+        // Get anti-forgery token
+        function getToken() {
+            return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        }
+
+        // Mark as read
+        document.querySelectorAll('.btn-mark-read').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const id = this.dataset.id;
+                const response = await fetch(`/Notifications/MarkAsRead/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': getToken(),
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const card = this.closest('.notification-card');
+                    card.classList.remove('unread');
+                    card.classList.add('read');
+                    this.remove();
+                    updateStats();
+                }
+            });
+        });
+
+        // Delete notification
+        document.querySelectorAll('.btn-delete').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                if (!confirm('Are you sure you want to delete this notification?')) return;
+
+                const id = this.dataset.id;
+                const response = await fetch(`/Notifications/Delete/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': getToken(),
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const card = this.closest('.notification-card');
+                    card.style.animation = 'fadeOut 0.3s ease-out';
+                    setTimeout(() => card.remove(), 300);
+                    updateStats();
+                }
+            });
+        });
+
+        // Mark all as read
+        document.getElementById('markAllReadBtn')?.addEventListener('click', async function() {
+            const response = await fetch('/Notifications/MarkAllAsRead', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': getToken(),
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.ok) {
+                document.querySelectorAll('.notification-card.unread').forEach(card => {
+                    card.classList.remove('unread');
+                    card.classList.add('read');
+                    const btn = card.querySelector('.btn-mark-read');
+                    if (btn) btn.remove();
+                });
+                updateStats();
+            }
+        });
+
+        function updateStats() {
+            const unread = document.querySelectorAll('.notification-card.unread').length;
+            const total = document.querySelectorAll('.notification-card').length;
+            
+            // Update stats if elements exist
+            const unreadStat = document.querySelector('.stats-card:nth-child(2) .stats-number');
+            const readStat = document.querySelector('.stats-card:nth-child(3) .stats-number');
+            
+            if (unreadStat) unreadStat.textContent = unread;
+            if (readStat) readStat.textContent = total - unread;
+        }
+
+        // Add fadeOut animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @@keyframes fadeOut {
+                to {
+                    opacity: 0;
+                    transform: translateX(-30px);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+}

@@ -1,0 +1,739 @@
+@model IEnumerable<flyservice.Models.WaitingListEntry>
+
+@{
+    ViewData["Title"] = "Waiting List Management";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        --info-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        --purple-gradient: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        --dark-gradient: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    }
+
+    body {
+        background: linear-gradient(135deg, #fefce8 0%, #fef3c7 50%, #fde68a 100%);
+        min-height: 100vh;
+    }
+
+    /* Hero Header */
+    .hero-header {
+        background: var(--primary-gradient);
+        border-radius: 30px;
+        padding: 3rem;
+        color: white;
+        box-shadow: 0 25px 80px rgba(245, 158, 11, 0.4);
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .hero-header::before {
+        content: '';
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 350px;
+        height: 350px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 50%;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    .hero-header::after {
+        content: '';
+        position: absolute;
+        bottom: -80px;
+        left: -80px;
+        width: 250px;
+        height: 250px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+        animation: float 8s ease-in-out infinite reverse;
+    }
+
+    @@keyframes float {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-30px) rotate(10deg); }
+    }
+
+    .hero-header h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        text-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    /* Stats Cards */
+    .stat-card {
+        background: white;
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 15px 50px rgba(0,0,0,0.08);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border: none;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        border-radius: 24px 24px 0 0;
+    }
+
+    .stat-card.total::before { background: var(--primary-gradient); }
+    .stat-card.active::before { background: var(--success-gradient); }
+    .stat-card.notified::before { background: var(--info-gradient); }
+    .stat-card.inactive::before { background: var(--dark-gradient); }
+
+    .stat-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        color: white;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .stat-number {
+        font-size: 3rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .stat-label {
+        color: #64748b;
+        font-size: 1rem;
+        font-weight: 600;
+        margin-top: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    /* Package Section */
+    .package-section {
+        background: white;
+        border-radius: 30px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+        transition: all 0.3s ease;
+    }
+
+    .package-section:hover {
+        box-shadow: 0 30px 80px rgba(0,0,0,0.15);
+    }
+
+    .package-header {
+        background: var(--purple-gradient);
+        color: white;
+        padding: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .package-header::before {
+        content: '';
+        position: absolute;
+        top: -50px;
+        right: -50px;
+        width: 200px;
+        height: 200px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+    }
+
+    .package-header h3 {
+        font-size: 1.8rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+    }
+
+    .package-stats {
+        display: flex;
+        gap: 2rem;
+        margin-top: 1rem;
+    }
+
+    .package-stat {
+        background: rgba(255,255,255,0.2);
+        border-radius: 12px;
+        padding: 0.75rem 1.25rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .package-stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    .package-stat-label {
+        font-size: 0.85rem;
+        opacity: 0.9;
+    }
+
+    /* Entry Cards */
+    .entries-section {
+        padding: 2rem;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #f1f5f9;
+    }
+
+    .section-title i {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+    }
+
+    .entry-card {
+        background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        border: 2px solid transparent;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .entry-card:hover {
+        border-color: #f59e0b;
+        transform: translateX(5px);
+        box-shadow: 0 10px 40px rgba(245, 158, 11, 0.15);
+    }
+
+    .entry-card::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 5px;
+    }
+
+    .entry-card.waiting::before { background: var(--success-gradient); }
+    .entry-card.notified::before { background: var(--primary-gradient); }
+    .entry-card.reserved::before { background: var(--info-gradient); }
+
+    .user-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: white;
+        text-transform: uppercase;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+
+    .user-info h5 {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        color: #1e293b;
+    }
+
+    .user-info .email {
+        color: #64748b;
+        font-size: 0.9rem;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .badge-waiting {
+        background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+        color: #166534;
+    }
+
+    .badge-notified {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        color: #92400e;
+        animation: pulse 2s infinite;
+    }
+
+    .badge-reserved {
+        background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        color: #1e40af;
+    }
+
+    .badge-inactive {
+        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        color: #475569;
+    }
+
+    @@keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+    }
+
+    .info-item {
+        background: white;
+        border-radius: 14px;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    .info-item-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        color: white;
+    }
+
+    .info-item-content {
+        flex: 1;
+    }
+
+    .info-item-label {
+        font-size: 0.8rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-item-value {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    /* Inactive Section */
+    .inactive-section {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        padding: 1.5rem;
+        border-radius: 0 0 30px 30px;
+    }
+
+    .inactive-entry {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    /* Empty State */
+    .empty-state {
+        background: white;
+        border-radius: 30px;
+        padding: 5rem 2rem;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+    }
+
+    .empty-state i {
+        font-size: 6rem;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 2rem;
+    }
+
+    /* Position Badge */
+    .position-badge {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: var(--primary-gradient);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        font-weight: 800;
+        box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Countdown */
+    .countdown {
+        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        border-radius: 12px;
+        padding: 1rem;
+        text-align: center;
+        margin-top: 1rem;
+        border: 2px solid #fecaca;
+    }
+
+    .countdown.expired {
+        background: linear-gradient(135deg, #fecaca 0%, #fca5a5 100%);
+        color: #991b1b;
+    }
+
+    .countdown-time {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #dc2626;
+    }
+</style>
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- Hero Header -->
+    <div class="hero-header">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 position-relative" style="z-index: 1;">
+            <div>
+                <h1>
+                    <i class="fa-solid fa-hourglass-half me-3"></i>Waiting List Management
+                </h1>
+                <p class="fs-5 opacity-90 mb-0">Monitor queue positions and manage customer reservations</p>
+            </div>
+            <div class="d-flex gap-3">
+                <a href="/Admin/Dashboard" class="btn btn-light btn-lg px-4" style="border-radius: 14px; font-weight: 600;">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Dashboard
+                </a>
+                <a href="/TravelPackages" class="btn btn-outline-light btn-lg px-4" style="border-radius: 14px; font-weight: 600;">
+                    <i class="fa-solid fa-box me-2"></i>Packages
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert" style="border-radius: 16px; border: none; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);">
+            <i class="fa-solid fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert" style="border-radius: 16px; border: none; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2);">
+            <i class="fa-solid fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <i class="fa-solid fa-inbox"></i>
+            <h2 class="fw-bold mb-2">No Waiting List Entries</h2>
+            <p class="text-muted fs-5 mb-4">There are currently no customers waiting for any packages.</p>
+            <a href="/TravelPackages" class="btn btn-lg px-5" style="background: var(--primary-gradient); color: white; border: none; border-radius: 14px; font-weight: 700;">
+                <i class="fa-solid fa-box me-2"></i>View All Packages
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card total">
+                    <div class="d-flex align-items-center gap-4">
+                        <div class="stat-icon" style="background: var(--primary-gradient);">
+                            <i class="fa-solid fa-list"></i>
+                        </div>
+                        <div>
+                            <div class="stat-number" style="color: #f59e0b;">@Model.Count()</div>
+                            <div class="stat-label">Total Entries</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card active">
+                    <div class="d-flex align-items-center gap-4">
+                        <div class="stat-icon" style="background: var(--success-gradient);">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <div>
+                            <div class="stat-number" style="color: #10b981;">@Model.Count(w => w.IsActive && !w.IsNotified)</div>
+                            <div class="stat-label">Waiting</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card notified">
+                    <div class="d-flex align-items-center gap-4">
+                        <div class="stat-icon" style="background: var(--info-gradient);">
+                            <i class="fa-solid fa-bell"></i>
+                        </div>
+                        <div>
+                            <div class="stat-number" style="color: #3b82f6;">@Model.Count(w => w.IsNotified && w.IsActive)</div>
+                            <div class="stat-label">Notified</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card inactive">
+                    <div class="d-flex align-items-center gap-4">
+                        <div class="stat-icon" style="background: var(--dark-gradient);">
+                            <i class="fa-solid fa-ban"></i>
+                        </div>
+                        <div>
+                            <div class="stat-number" style="color: #64748b;">@Model.Count(w => !w.IsActive)</div>
+                            <div class="stat-label">Inactive</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group by Package -->
+        @foreach (var packageGroup in Model.GroupBy(w => w.TravelPackageId))
+        {
+            var package = packageGroup.First().TravelPackage;
+            var activeEntries = packageGroup.Where(w => w.IsActive).OrderBy(w => w.PositionInQueue).ToList();
+            var inactiveEntries = packageGroup.Where(w => !w.IsActive).ToList();
+
+            <div class="package-section">
+                <!-- Package Header -->
+                <div class="package-header">
+                    <div class="d-flex justify-content-between align-items-start position-relative" style="z-index: 1;">
+                        <div>
+                            <h3>
+                                <i class="fa-solid fa-plane-departure me-2"></i>@package?.Destination
+                            </h3>
+                            <div class="fs-5 opacity-90">
+                                <i class="fa-solid fa-location-dot me-2"></i>@package?.Country
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="package-stats">
+                                <div class="package-stat">
+                                    <div class="package-stat-value">@package?.AvailableRooms</div>
+                                    <div class="package-stat-label">Rooms Available</div>
+                                </div>
+                                <div class="package-stat">
+                                    <div class="package-stat-value">@activeEntries.Count</div>
+                                    <div class="package-stat-label">In Queue</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Entries -->
+                @if (activeEntries.Any())
+                {
+                    <div class="entries-section">
+                        <div class="section-title">
+                            <i style="background: var(--success-gradient);"><i class="fa-solid fa-users"></i></i>
+                            <span>Active Queue (@activeEntries.Count customers waiting)</span>
+                        </div>
+
+                        @foreach (var entry in activeEntries)
+                        {
+                            var cardClass = entry.IsNotified ? (entry.RoomReserved ? "reserved" : "notified") : "waiting";
+                            var avatarColor = entry.IsNotified ? "var(--primary-gradient)" : "var(--success-gradient)";
+
+                            <div class="entry-card @cardClass">
+                                <div class="position-badge">#@entry.PositionInQueue</div>
+                                
+                                <div class="d-flex align-items-start gap-4">
+                                    <div class="user-avatar" style="background: @avatarColor;">
+                                        @(entry.User?.Username?.Substring(0, 1) ?? "?")
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div class="user-info">
+                                                <h5>@entry.User?.Username</h5>
+                                                <div class="email">
+                                                    <i class="fa-solid fa-envelope me-1"></i>@entry.User?.Email
+                                                </div>
+                                            </div>
+                                            <span class="status-badge @(entry.IsNotified ? (entry.RoomReserved ? "badge-reserved" : "badge-notified") : "badge-waiting")">
+                                                @if (entry.RoomReserved)
+                                                {
+                                                    <i class="fa-solid fa-lock"></i>
+                                                    <span>Reserved</span>
+                                                }
+                                                else if (entry.IsNotified)
+                                                {
+                                                    <i class="fa-solid fa-bell"></i>
+                                                    <span>Notified</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="fa-solid fa-clock"></i>
+                                                    <span>Waiting</span>
+                                                }
+                                            </span>
+                                        </div>
+
+                                        <div class="info-grid">
+                                            <div class="info-item">
+                                                <div class="info-item-icon" style="background: var(--info-gradient);">
+                                                    <i class="fa-solid fa-bed"></i>
+                                                </div>
+                                                <div class="info-item-content">
+                                                    <div class="info-item-label">Requested</div>
+                                                    <div class="info-item-value">@entry.RequestedRooms rooms</div>
+                                                </div>
+                                            </div>
+
+                                            <div class="info-item">
+                                                <div class="info-item-icon" style="background: var(--purple-gradient);">
+                                                    <i class="fa-solid fa-calendar-plus"></i>
+                                                </div>
+                                                <div class="info-item-content">
+                                                    <div class="info-item-label">Joined</div>
+                                                    <div class="info-item-value">@entry.JoinedAt.ToString("MMM dd, HH:mm")</div>
+                                                </div>
+                                            </div>
+
+                                            @if (entry.OfferedRooms.HasValue)
+                                            {
+                                                <div class="info-item">
+                                                    <div class="info-item-icon" style="background: var(--success-gradient);">
+                                                        <i class="fa-solid fa-gift"></i>
+                                                    </div>
+                                                    <div class="info-item-content">
+                                                        <div class="info-item-label">Offered</div>
+                                                        <div class="info-item-value">@entry.OfferedRooms.Value rooms</div>
+                                                    </div>
+                                                </div>
+                                            }
+
+                                            @if (entry.IsNotified && entry.NotifiedAt.HasValue)
+                                            {
+                                                <div class="info-item">
+                                                    <div class="info-item-icon" style="background: var(--primary-gradient);">
+                                                        <i class="fa-solid fa-bell"></i>
+                                                    </div>
+                                                    <div class="info-item-content">
+                                                        <div class="info-item-label">Notified At</div>
+                                                        <div class="info-item-value">@entry.NotifiedAt.Value.ToString("MMM dd, HH:mm")</div>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+
+                                        @if (entry.IsNotified && entry.ExpiresAt.HasValue)
+                                        {
+                                            var isExpired = entry.ExpiresAt.Value < DateTime.Now;
+                                            <div class="countdown @(isExpired ? "expired" : "")">
+                                                @if (isExpired)
+                                                {
+                                                    <div class="countdown-time">
+                                                        <i class="fa-solid fa-exclamation-triangle me-2"></i>EXPIRED
+                                                    </div>
+                                                    <div class="small mt-1">Was due: @entry.ExpiresAt.Value.ToString("MMM dd, yyyy HH:mm")</div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="small text-danger fw-bold">
+                                                        <i class="fa-solid fa-clock me-1"></i>Expires:
+                                                    </div>
+                                                    <div class="countdown-time">
+                                                        @entry.ExpiresAt.Value.ToString("MMM dd, yyyy HH:mm")
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- Inactive Entries -->
+                @if (inactiveEntries.Any())
+                {
+                    <div class="inactive-section">
+                        <div class="section-title" style="border-bottom: none;">
+                            <i style="background: var(--dark-gradient);"><i class="fa-solid fa-ban"></i></i>
+                            <span class="text-muted">Inactive Entries (@inactiveEntries.Count)</span>
+                        </div>
+
+                        @foreach (var entry in inactiveEntries)
+                        {
+                            <div class="inactive-entry">
+                                <div class="d-flex align-items-center gap-3 flex-grow-1">
+                                    <div class="user-avatar" style="background: var(--dark-gradient); width: 45px; height: 45px; font-size: 1rem;">
+                                        @(entry.User?.Username?.Substring(0, 1) ?? "?")
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">@entry.User?.Username</div>
+                                        <div class="text-muted small">Position #@entry.PositionInQueue • @entry.RequestedRooms rooms</div>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    @if (entry.CancelledAt.HasValue)
+                                    {
+                                        <div class="text-muted small">
+                                            <i class="fa-solid fa-calendar-xmark me-1"></i>@entry.CancelledAt.Value.ToString("MMM dd, HH:mm")
+                                        </div>
+                                    }
+                                    <span class="status-badge badge-inactive">
+                                        <i class="fa-solid fa-xmark"></i>
+                                        <span>Inactive</span>
+                                    </span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

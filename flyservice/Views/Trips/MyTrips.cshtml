@@ -1,0 +1,656 @@
+@model IEnumerable<flyservice.Models.UpcomingTripViewModel>
+@using System.Linq
+
+@{
+    ViewData["Title"] = "My Trips";
+    var upcomingTrips = ViewBag.UpcomingTrips as List<flyservice.Models.UpcomingTripViewModel> ?? new List<flyservice.Models.UpcomingTripViewModel>();
+    var pastTrips = ViewBag.PastTrips as List<flyservice.Models.UpcomingTripViewModel> ?? new List<flyservice.Models.UpcomingTripViewModel>();
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+        min-height: 100vh;
+    }
+
+    .hero {
+        background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+        color: #fff;
+        border-radius: 24px;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
+        padding: 3rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero::before {
+        content: "";
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+        background-size: 30px 30px;
+        animation: float-bg 20s linear infinite;
+    }
+
+    @@keyframes float-bg {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(30px, 30px); }
+    }
+
+    /* Modern Tabs */
+    .tabs-container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .nav-tabs {
+        border: none;
+        gap: 1rem;
+        position: relative;
+    }
+
+    .nav-tabs::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #e8ecf1;
+    }
+
+    .nav-tabs .nav-link {
+        border: none;
+        border-radius: 12px 12px 0 0;
+        padding: 1rem 2rem;
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        position: relative;
+        background: transparent;
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: #667eea;
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .nav-tabs .nav-link.active {
+        color: #667eea;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+    }
+
+    .nav-tabs .nav-link.active::after {
+        content: "";
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        border-radius: 3px 3px 0 0;
+    }
+
+    .tab-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 700;
+        margin-left: 8px;
+    }
+
+    .nav-tabs .nav-link:not(.active) .tab-badge {
+        background: #e8ecf1;
+        color: #6c757d;
+    }
+
+    .trip-card {
+        border: 0;
+        border-radius: 24px;
+        box-shadow: 0 10px 40px rgba(0,0,0,.12);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        height: 100%;
+        background: #fff;
+        position: relative;
+    }
+
+    .trip-card-image {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .trip-card:hover .trip-card-image {
+        transform: scale(1.1);
+    }
+
+    .trip-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+    }
+
+    .trip-card:hover::before {
+        transform: scaleX(1);
+    }
+
+    .trip-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 20px 50px rgba(102, 126, 234, 0.2);
+    }
+
+    .trip-card.past-trip {
+        opacity: 0.85;
+    }
+
+    .trip-card.cancelled-trip {
+        opacity: 0.7;
+        position: relative;
+    }
+
+    .trip-card.cancelled-trip::after {
+        content: "CANCELLED";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-15deg);
+        font-size: 2.5rem;
+        font-weight: 900;
+        color: rgba(231, 76, 60, 0.15);
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    .trip-header {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        padding: 1.25rem;
+        border-bottom: 2px solid #e8ecf1;
+    }
+
+    .trip-header.past-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.875rem;
+        background: linear-gradient(135deg, #f1f4ff 0%, #e8f0ff 100%);
+        color: #667eea;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+    }
+
+    .pill-danger {
+        background: linear-gradient(135deg, #fff0f0 0%, #ffe8e8 100%);
+        color: #e74c3c;
+        box-shadow: 0 2px 8px rgba(231, 76, 60, 0.15);
+    }
+
+    .pill-muted {
+        background: linear-gradient(135deg, #f8f9fa 0%, #f1f3f5 100%);
+        color: #6c757d;
+        box-shadow: 0 2px 8px rgba(108, 117, 125, 0.1);
+    }
+
+    .pill-success {
+        background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+        color: #2e7d32;
+        box-shadow: 0 2px 8px rgba(46, 125, 50, 0.15);
+    }
+
+    .pill-completed {
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        color: #1976d2;
+        box-shadow: 0 2px 8px rgba(25, 118, 210, 0.15);
+    }
+
+    .btn-soft {
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 12px 20px;
+        transition: all 0.3s ease;
+        border: none;
+    }
+
+    .btn-download {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-download:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        color: white;
+    }
+
+    .btn-cancel {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+    }
+
+    .btn-cancel:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        color: white;
+    }
+
+    .trip-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .trip-icon.past-icon {
+        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    }
+
+    .info-row {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .empty-state {
+        background: white;
+        border-radius: 20px;
+        padding: 3rem;
+        text-align: center;
+        box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        color: #cbd5e0;
+        margin-bottom: 1rem;
+    }
+
+    .stats-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,.06);
+        text-align: center;
+    }
+
+    .stats-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stats-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-top: 0.5rem;
+    }
+</style>
+
+<div class="container mt-4">
+
+    <div class="hero p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h2 class="fw-bold mb-1">✈ My Travel Journey</h2>
+                <div class="opacity-90">Track your adventures, manage bookings, and relive memories.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-light btn-soft" asp-controller="Trips" asp-action="Shop">
+                    <i class="fa-solid fa-store me-2"></i>Shop
+                </a>
+                <a class="btn btn-outline-light btn-soft" asp-controller="Trips" asp-action="Cart">
+                    <i class="fa-solid fa-cart-shopping me-2"></i>Cart
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-xmark me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!upcomingTrips.Any() && !pastTrips.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fa-solid fa-suitcase-rolling"></i>
+            </div>
+            <h4 class="fw-bold mb-2">No trips yet</h4>
+            <div class="text-muted mb-4">Start your journey by booking your first adventure!</div>
+            <a class="btn btn-download btn-soft" asp-controller="Trips" asp-action="Shop">
+                <i class="fa-solid fa-magnifying-glass me-2"></i>Browse Destinations
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- Stats Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <div class="stats-number">@upcomingTrips.Count()</div>
+                    <div class="stats-label">Upcoming Trips</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <div class="stats-number">@pastTrips.Count()</div>
+                    <div class="stats-label">Completed Trips</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <div class="stats-number">@(upcomingTrips.Count() + pastTrips.Count())</div>
+                    <div class="stats-label">Total Adventures</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs-container">
+            <ul class="nav nav-tabs" id="tripsTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="upcoming-tab" data-bs-toggle="tab" data-bs-target="#upcoming" type="button" role="tab">
+                        <i class="fa-solid fa-plane-departure me-2"></i>Upcoming
+                        <span class="tab-badge">@upcomingTrips.Count()</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="past-tab" data-bs-toggle="tab" data-bs-target="#past" type="button" role="tab">
+                        <i class="fa-solid fa-clock-rotate-left me-2"></i>Past Trips
+                        <span class="tab-badge">@pastTrips.Count()</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="tripsTabContent">
+            <!-- Upcoming Trips -->
+            <div class="tab-pane fade show active" id="upcoming" role="tabpanel">
+                @if (!upcomingTrips.Any())
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fa-solid fa-calendar-xmark"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">No upcoming trips</h5>
+                        <div class="text-muted">Book your next adventure now!</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        @foreach (var trip in upcomingTrips)
+                        {
+                            var days = Math.Abs(trip.RemainingTime.Days);
+                            var hours = Math.Abs(trip.RemainingTime.Hours);
+
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card trip-card @(trip.IsCancelled ? "cancelled-trip" : "")">
+                                    <!-- Trip Image -->
+                                    <div class="position-relative" style="height: 220px; overflow: hidden;">
+                                        <img src="@(trip.ImagePath ?? "/images/default-package.jpg")" 
+                                             alt="@trip.Destination" 
+                                             class="trip-card-image" />
+                                        <div class="position-absolute top-0 start-0 w-100 h-100" 
+                                             style="background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 50%, rgba(0,0,0,0.5) 100%);"></div>
+                                        <div class="position-absolute top-0 end-0 p-3">
+                                            @if (!trip.IsCancelled)
+                                            {
+                                                <span class="badge bg-success bg-opacity-90 px-3 py-2 shadow-lg" style="font-size: 0.9rem; font-weight: 600;">
+                                                    <i class="fa-solid fa-clock me-1"></i>@($"{days}d {hours}h")
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger bg-opacity-90 px-3 py-2 shadow-lg" style="font-size: 0.9rem; font-weight: 600;">
+                                                    <i class="fa-solid fa-ban me-1"></i>Cancelled
+                                                </span>
+                                            }
+                                        </div>
+                                        <div class="position-absolute bottom-0 start-0 w-100 p-3 text-white">
+                                            <h4 class="fw-bold mb-1" style="font-size: 1.5rem; text-shadow: 2px 2px 8px rgba(0,0,0,0.7);">@trip.Destination</h4>
+                                            <div class="d-flex align-items-center" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.7);">
+                                                <i class="fa-solid fa-location-dot me-2"></i>@trip.Country
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="trip-header" style="display: none;">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div class="trip-icon">
+                                                <i class="fa-solid fa-plane"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-body p-4 d-flex flex-column">
+                                        <p class="text-muted mb-3" style="min-height:60px; line-height:1.6;">
+                                            @(trip.Description.Length > 120 ? trip.Description.Substring(0, 120) + "..." : trip.Description)
+                                        </p>
+
+                                        <div class="d-flex flex-column gap-3 mb-4">
+                                            <div class="d-flex align-items-center p-3 rounded-3" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-left: 4px solid #4caf50;">
+                                                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 45px; height: 45px;">
+                                                    <i class="fa-solid fa-plane-departure text-success fs-5"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="text-muted small fw-semibold">Departure</div>
+                                                    <div class="fw-bold text-dark">@trip.DepartureDate.ToString("MMM dd, yyyy")</div>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex align-items-center p-3 rounded-3" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-left: 4px solid #2196f3;">
+                                                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 45px; height: 45px;">
+                                                    <i class="fa-solid fa-plane-arrival text-primary fs-5"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="text-muted small fw-semibold">Return</div>
+                                                    <div class="fw-bold text-dark">@trip.EndDate.ToString("MMM dd, yyyy")</div>
+                                                </div>
+                                            </div>
+                                            @if (!trip.IsCancelled)
+                                            {
+                                                <div class="d-flex align-items-center p-3 rounded-3 @(trip.CanCancel ? "bg-light" : "bg-danger bg-opacity-10")" style="border-left: 4px solid @(trip.CanCancel ? "#6c757d" : "#dc3545");">
+                                                    <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 45px; height: 45px;">
+                                                        <i class="fa-solid fa-ban text-@(trip.CanCancel ? "muted" : "danger") fs-5"></i>
+                                                    </div>
+                                                    <div>
+                                                        <div class="text-muted small fw-semibold">Cancellation Deadline</div>
+                                                        <div class="fw-bold text-dark">@trip.CancellationDeadline.ToString("MMM dd, yyyy")</div>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <div class="mt-auto d-grid gap-2">
+                                            <a href="@Url.Action("DownloadItinerary", "Trips", new { packageId = trip.PackageId })"
+                                               class="btn btn-download btn-soft w-100">
+                                                <i class="fa-solid fa-download me-2"></i>Download Itinerary
+                                            </a>
+
+                                            @if (trip.CanCancel && !trip.IsCancelled)
+                                            {
+                                                <form asp-controller="Trips" asp-action="CancelTrip" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="orderItemId" value="@trip.OrderItemId" />
+                                                    <button type="submit"
+                                                            onclick="return confirm('Are you sure you want to cancel this trip?');"
+                                                            class="btn btn-cancel btn-soft w-100">
+                                                        <i class="fa-solid fa-xmark me-2"></i>Cancel Trip
+                                                    </button>
+                                                </form>
+                                            }
+                                            else if (!trip.IsCancelled)
+                                            {
+                                                <button class="btn btn-outline-secondary btn-soft" disabled>
+                                                    <i class="fa-solid fa-lock me-2"></i>Cancellation Closed
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Past Trips -->
+            <div class="tab-pane fade" id="past" role="tabpanel">
+                @if (!pastTrips.Any())
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fa-solid fa-history"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">No past trips</h5>
+                        <div class="text-muted">Your travel history will appear here.</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        @foreach (var trip in pastTrips)
+                        {
+                            var daysAgo = Math.Abs(trip.RemainingTime.Days);
+
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card trip-card past-trip @(trip.IsCancelled ? "cancelled-trip" : "")">
+                                    <!-- Trip Image -->
+                                    <div class="position-relative" style="height: 220px; overflow: hidden;">
+                                        <img src="@(trip.ImagePath ?? "/images/default-package.jpg")" 
+                                             alt="@trip.Destination" 
+                                             class="trip-card-image" 
+                                             style="filter: grayscale(30%) brightness(0.9);" />
+                                        <div class="position-absolute top-0 start-0 w-100 h-100" 
+                                             style="background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 50%, rgba(0,0,0,0.5) 100%);"></div>
+                                        <div class="position-absolute top-0 end-0 p-3">
+                                            @if (!trip.IsCancelled)
+                                            {
+                                                <span class="badge bg-primary bg-opacity-90 px-3 py-2 shadow-lg" style="font-size: 0.9rem; font-weight: 600;">
+                                                    <i class="fa-solid fa-check-circle me-1"></i>Completed
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger bg-opacity-90 px-3 py-2 shadow-lg" style="font-size: 0.9rem; font-weight: 600;">
+                                                    <i class="fa-solid fa-ban me-1"></i>Cancelled
+                                                </span>
+                                            }
+                                        </div>
+                                        <div class="position-absolute bottom-0 start-0 w-100 p-3 text-white">
+                                            <h4 class="fw-bold mb-1" style="font-size: 1.5rem; text-shadow: 2px 2px 8px rgba(0,0,0,0.7);">@trip.Destination</h4>
+                                            <div class="d-flex align-items-center" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.7);">
+                                                <i class="fa-solid fa-location-dot me-2"></i>@trip.Country
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="trip-header past-header" style="display: none;">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div class="trip-icon past-icon">
+                                                <i class="fa-solid fa-check"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-body p-4 d-flex flex-column" style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                        <div class="mb-3">
+                                            <h6 class="text-dark fw-bold mb-2" style="font-size: 1rem;"><i class="fa-solid fa-info-circle me-2 text-primary"></i>Trip Overview</h6>
+                                            <p class="text-dark mb-0" style="min-height:60px; line-height:1.7; font-size: 0.95rem;">
+                                                @(trip.Description.Length > 120 ? trip.Description.Substring(0, 120) + "..." : trip.Description)
+                                            </p>
+                                        </div>
+
+                                        <div class="d-flex flex-column gap-3 mb-4">
+                                            <div class="d-flex align-items-center p-3 rounded-3" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-left: 4px solid #2196f3;">
+                                                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 45px; height: 45px;">
+                                                    <i class="fa-solid fa-calendar-check text-primary fs-5"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="text-muted small fw-semibold">Travel Period</div>
+                                                    <div class="fw-bold text-dark">@trip.DepartureDate.ToString("MMM dd") - @trip.EndDate.ToString("MMM dd, yyyy")</div>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex align-items-center p-3 rounded-3" style="background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); border-left: 4px solid #9c27b0;">
+                                                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 45px; height: 45px;">
+                                                    <i class="fa-solid fa-clock-rotate-left text-purple fs-5"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="text-muted small fw-semibold">Completed</div>
+                                                    <div class="fw-bold text-dark">@(daysAgo == 0 ? "Today" : daysAgo == 1 ? "Yesterday" : $"{daysAgo} days ago")</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-auto d-grid gap-2">
+                                            <a href="@Url.Action("DownloadItinerary", "Trips", new { packageId = trip.PackageId })"
+                                               class="btn btn-download btn-soft w-100">
+                                                <i class="fa-solid fa-download me-2"></i>Download Itinerary
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

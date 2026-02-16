@@ -1,0 +1,125 @@
+﻿@model flyservice.Models.WaitingListEntry
+
+@{
+    ViewData["Title"] = "Waiting List Decision";
+}
+
+<div class="container mt-5">
+    <div class="card shadow-lg">
+        <div class="card-header bg-warning text-white">
+            <h3 class="card-title mb-0">
+                <i class="bi bi-clock-history me-2"></i>Waiting List Decision
+            </h3>
+        </div>
+
+        <div class="card-body">
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger">
+                    @TempData["Error"]
+                </div>
+            }
+
+            <div class="alert alert-info">
+                <h4>Package: @Model.TravelPackage.Destination</h4>
+                <p>You requested: <strong>@Model.RequestedRooms room(s)</strong></p>
+                <p>Offered: <strong>@Model.RequestedRooms room(s)</strong> (based on availability)</p>
+                <p>Deadline: <strong>@Model.ExpiresAt?.ToString("g")</strong></p>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-success">
+                        <div class="card-body text-center">
+                            <h5 class="card-title text-success">
+                                <i class="bi bi-check-circle-fill me-2"></i>Accept Offer
+                            </h5>
+                            <p class="card-text">
+                                Book the available @Model.RequestedRooms room(s) now.
+                                You have 24 hours to complete the purchase.
+                            </p>
+                            <form asp-action="WaitingListDecision" method="get" class="d-inline">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="action" value="accept" />
+                                <input type="hidden" name="rooms" value="@Model.RequestedRooms" />
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="bi bi-check-circle me-2"></i>Book Available Rooms
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-warning">
+                        <div class="card-body text-center">
+                            <h5 class="card-title text-warning">
+                                <i class="bi bi-clock-fill me-2"></i>Wait for Full Request
+                            </h5>
+                            <p class="card-text">
+                                Stay on waiting list for your full request of @Model.RequestedRooms room(s).
+                                We'll notify you when all rooms become available.
+                            </p>
+                            <form asp-action="WaitingListDecision" method="get" class="d-inline">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="action" value="wait" />
+                                <button type="submit" class="btn btn-warning btn-lg">
+                                    <i class="bi bi-clock me-2"></i>Wait for All Rooms
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <form asp-action="WaitingListDecision" method="get">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="action" value="decline" />
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-x-circle me-2"></i>Decline Offer
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card-footer text-muted">
+            <small>
+                <i class="bi bi-info-circle me-1"></i>
+                You have until @Model.ExpiresAt?.ToString("g") to make a decision.
+                After that, the offer will expire and be offered to the next person in line.
+            </small>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-refresh page every 5 minutes to check expiration
+        setInterval(() => {
+            location.reload();
+        }, 300000);
+
+        // Add confirmation for actions
+        document.querySelectorAll('form[action*="WaitingListDecision"]').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                const action = this.querySelector('input[name="action"]').value;
+                const rooms = this.querySelector('input[name="rooms"]')?.value;
+
+                if (action === 'accept') {
+                    if (!confirm(`Are you sure you want to book ${rooms} room(s)? This will remove you from the waiting list.`)) {
+                        e.preventDefault();
+                    }
+                } else if (action === 'wait') {
+                    if (!confirm(`Are you sure you want to wait for your full request? You may lose the current available rooms.`)) {
+                        e.preventDefault();
+                    }
+                } else if (action === 'decline') {
+                    if (!confirm(`Are you sure you want to decline this offer? You will be removed from the waiting list.`)) {
+                        e.preventDefault();
+                    }
+                }
+            });
+        });
+    </script>
+}

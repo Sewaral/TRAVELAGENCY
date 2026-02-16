@@ -1,0 +1,341 @@
+@model flyservice.Models.Discount
+@{
+    ViewData["Title"] = "Make Discount";
+}
+
+<style>
+    .discount-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .discount-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        margin-bottom: 2rem;
+    }
+    
+    .discount-header {
+        text-align: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+    
+    .discount-header h2 {
+        color: #2d3748;
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .discount-header .package-name {
+        color: #667eea;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+    
+    .form-group-modern {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-label-modern {
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 0.5rem;
+        display: block;
+        font-size: 1rem;
+    }
+    
+    .form-control-modern {
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control-modern:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        outline: none;
+    }
+    
+    .form-control-modern[readonly] {
+        background-color: #f8f9fa;
+        color: #6c757d;
+    }
+    
+    .price-display {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 1rem;
+        border-radius: 10px;
+        border-left: 4px solid #667eea;
+        font-size: 1.1rem;
+        color: #2d3748;
+    }
+    
+    .warning-box {
+        background: linear-gradient(135deg, #fff8e1 0%, #ffe082 100%);
+        border-left: 4px solid #ffc107;
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+    }
+    
+    .info-box {
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        border-left: 4px solid #2196f3;
+        padding: 1rem;
+        border-radius: 10px;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        color: #4a5568;
+    }
+    
+    .btn-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        margin-top: 1rem;
+    }
+    
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-remove:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+    }
+    
+    .existing-discount-badge {
+        background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+        border-left: 4px solid #4caf50;
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1.5rem;
+    }
+    
+    .date-warning {
+        color: #ff9800;
+        font-weight: 600;
+        margin-top: 0.5rem;
+        display: none;
+    }
+</style>
+
+<div class="discount-container">
+    <div class="container">
+        <div class="discount-card">
+            <div class="discount-header">
+                <h2>
+                    <i class="bi bi-tag-fill" style="color: #667eea; margin-right: 10px;"></i>
+                    @(ViewBag.HasExistingDiscount == true ? "Edit" : "Create") Discount
+                </h2>
+                @if (ViewBag.PackageDestination != null)
+                {
+                    <div class="package-name">
+                        Package: @ViewBag.PackageDestination
+                    </div>
+                }
+            </div>
+
+            @if (ViewBag.HasExistingDiscount == true)
+            {
+                <div class="existing-discount-badge">
+                    <i class="bi bi-info-circle" style="margin-right: 8px; color: #4caf50;"></i>
+                    <strong>Existing Discount Found:</strong> You are editing an existing discount. Changes will update the current discount.
+                </div>
+            }
+
+            @if (TempData["Warning"] != null)
+            {
+                <div class="warning-box">
+                    <i class="bi bi-exclamation-triangle" style="margin-right: 8px; color: #ff9800;"></i>
+                    @TempData["Warning"]
+                </div>
+            }
+
+            <form asp-action="Make" method="post" id="discountForm">
+                <input type="hidden" asp-for="TravelPackageId" />
+                <input type="hidden" asp-for="OriginalPrice" />
+                <input type="hidden" asp-for="OriginalExtraRoomPrice" />
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <!-- Original Package Price -->
+                <div class="form-group-modern">
+                    <label class="form-label-modern">
+                        <i class="bi bi-currency-dollar" style="margin-right: 5px; color: #667eea;"></i>
+                        Original Package Price
+                    </label>
+                    <div class="price-display">
+                        $@Model.OriginalPrice.ToString("N2")
+                    </div>
+                </div>
+
+                <!-- Discounted Package Price -->
+                <div class="form-group-modern">
+                    <label asp-for="NewPrice" class="form-label-modern">
+                        <i class="bi bi-tag" style="margin-right: 5px; color: #667eea;"></i>
+                        Discounted Package Price
+                    </label>
+                    <input asp-for="NewPrice" class="form-control form-control-modern" type="number" step="0.01" min="0" placeholder="Enter discounted price" />
+                    <span asp-validation-for="NewPrice" class="text-danger"></span>
+                </div>
+
+                <!-- Original Extra Room Price -->
+                <div class="form-group-modern">
+                    <label class="form-label-modern">
+                        <i class="bi bi-door-open" style="margin-right: 5px; color: #667eea;"></i>
+                        Original Price per Extra Room
+                    </label>
+                    <div class="price-display">
+                        $@Model.OriginalExtraRoomPrice.ToString("N2")
+                    </div>
+                </div>
+
+                <!-- Discounted Extra Room Price -->
+                <div class="form-group-modern">
+                    <label asp-for="ExtraRoomNewPrice" class="form-label-modern">
+                        <i class="bi bi-tag" style="margin-right: 5px; color: #667eea;"></i>
+                        Discounted Price per Extra Room
+                    </label>
+                    <input asp-for="ExtraRoomNewPrice" class="form-control form-control-modern" type="number" step="0.01" min="0" placeholder="Enter discounted extra room price" />
+                    <span asp-validation-for="ExtraRoomNewPrice" class="text-danger"></span>
+                </div>
+
+                <!-- Start Date -->
+                <div class="form-group-modern">
+                    <label asp-for="StartDate" class="form-label-modern">
+                        <i class="bi bi-calendar-event" style="margin-right: 5px; color: #667eea;"></i>
+                        Discount Start Date
+                    </label>
+                    <input asp-for="StartDate" type="date" class="form-control form-control-modern"
+                           min="@DateTime.Now.ToString("yyyy-MM-dd")" 
+                           value="@(Model.StartDate == default(DateTime) ? DateTime.Now.ToString("yyyy-MM-dd") : Model.StartDate.ToString("yyyy-MM-dd"))"
+                           id="startDate" />
+                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                </div>
+
+                <!-- End Date -->
+                <div class="form-group-modern">
+                    <label asp-for="EndDate" class="form-label-modern">
+                        <i class="bi bi-calendar-x" style="margin-right: 5px; color: #667eea;"></i>
+                        Discount End Date
+                    </label>
+                    <input asp-for="EndDate" type="date" class="form-control form-control-modern"
+                           min="@DateTime.Now.ToString("yyyy-MM-dd")"
+                           max="@(ViewBag.MaxEndDate ?? DateTime.Now.AddDays(7).ToString("yyyy-MM-dd"))"
+                           value="@(Model.EndDate == default(DateTime) ? DateTime.Now.AddDays(7).ToString("yyyy-MM-dd") : Model.EndDate.ToString("yyyy-MM-dd"))"
+                           id="endDate" />
+                    <span asp-validation-for="EndDate" class="text-danger"></span>
+                    <div class="date-warning" id="dateWarning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <span id="warningText"></span>
+                    </div>
+                    <div class="info-box">
+                        <i class="bi bi-info-circle" style="margin-right: 5px;"></i>
+                        <strong>Important:</strong> Maximum discount duration is 7 days from start date. You cannot save a discount with a longer duration.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-save w-100">
+                    <i class="bi bi-check-circle me-2"></i>
+                    @(ViewBag.HasExistingDiscount == true ? "Update" : "Save") Discount
+                </button>
+            </form>
+            
+            @if (ViewBag.HasExistingDiscount == true && Model.Id > 0)
+            {
+                <form asp-action="EndDiscount" asp-controller="Discount" method="post" id="endDiscountForm" style="margin-top: 1rem;" onsubmit="return confirm('Are you sure you want to end this discount?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-remove w-100" style="background: linear-gradient(135deg, #f44336 0%, #c62828 100%); color: white; border: none; border-radius: 12px; padding: 0.75rem 2rem; font-weight: 600; font-size: 1.1rem;">
+                        <i class="bi bi-stop-circle me-2"></i>
+                        End Discount
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const startDateInput = document.getElementById('startDate');
+            const endDateInput = document.getElementById('endDate');
+            const warningDiv = document.getElementById('dateWarning');
+            const warningText = document.getElementById('warningText');
+
+            function checkDateRange() {
+                if (startDateInput.value && endDateInput.value) {
+                    const startDate = new Date(startDateInput.value);
+                    const endDate = new Date(endDateInput.value);
+                    const daysDiff = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+                    const maxEndDate = new Date(startDate);
+                    maxEndDate.setDate(maxEndDate.getDate() + 7);
+
+                    if (daysDiff > 7) {
+                        warningDiv.style.display = 'block';
+                        warningDiv.style.background = 'linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%)';
+                        warningDiv.style.borderLeftColor = '#f44336';
+                        warningDiv.style.color = '#c62828';
+                        warningText.innerHTML = `<strong>Error:</strong> Discount duration is ${daysDiff} days, which exceeds the maximum allowed 7 days. Maximum allowed end date is <strong>${maxEndDate.toISOString().split('T')[0]}</strong>. You cannot save with this duration.`;
+                        
+                        // Disable submit button
+                        const submitBtn = document.querySelector('.btn-save');
+                        if (submitBtn) {
+                            submitBtn.disabled = true;
+                            submitBtn.style.opacity = '0.6';
+                            submitBtn.style.cursor = 'not-allowed';
+                        }
+                    } else {
+                        warningDiv.style.display = 'none';
+                        
+                        // Enable submit button
+                        const submitBtn = document.querySelector('.btn-save');
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.style.opacity = '1';
+                            submitBtn.style.cursor = 'pointer';
+                        }
+                    }
+                }
+            }
+
+            startDateInput.addEventListener('change', function() {
+                const startDate = new Date(this.value);
+                const maxEndDate = new Date(startDate);
+                maxEndDate.setDate(maxEndDate.getDate() + 7);
+                endDateInput.min = this.value;
+                endDateInput.max = maxEndDate.toISOString().split('T')[0];
+                
+                // If current end date exceeds max, reset it
+                if (endDateInput.value && new Date(endDateInput.value) > maxEndDate) {
+                    endDateInput.value = maxEndDate.toISOString().split('T')[0];
+                }
+                
+                checkDateRange();
+            });
+
+            endDateInput.addEventListener('change', checkDateRange);
+
+            // Initial check
+            checkDateRange();
+        });
+    </script>
+}

@@ -1,0 +1,125 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<style>
+    /* ===== HERO ===== */
+    .hero {
+        height: calc(100vh - 120px); /* navbar + footer */
+        background: linear-gradient(135deg, #4facfe, #00c6ff);
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+        /* Soft texture */
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(#ffffff55 1px, transparent 1px);
+            background-size: 22px 22px;
+            opacity: 0.15;
+        }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero h1 {
+        font-size: 3.2rem;
+        font-weight: 800;
+        color: white;
+    }
+
+    .hero p {
+        font-size: 1.15rem;
+        color: #eaf6ff;
+        max-width: 480px;
+    }
+
+    /* Buttons */
+    .hero .btn {
+        padding: 14px 34px;
+        border-radius: 50px;
+        font-weight: 600;
+    }
+
+    /* Illustration */
+    .hero img {
+        max-width: 100%;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    @@keyframes float {
+        0%,100%
+
+    {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-12px);
+    }
+
+    }
+
+    /* Mobile */
+    @@media (max-width: 992px) {
+        .hero
+
+    {
+        text-align: center;
+    }
+
+    .hero h1 {
+        font-size: 2.5rem;
+    }
+
+    .hero p {
+        margin: auto;
+    }
+
+    }
+</style>
+
+<section class="hero">
+    <div class="container">
+        <div class="row align-items-center">
+
+            <!-- LEFT -->
+            <div class="col-lg-6 hero-content text-white">
+                <h1 class="mb-3">
+                    Take memories,<br />leave only footprints
+                </h1>
+
+                <p class="mb-4">
+                    Discover beautiful destinations, book with confidence,
+                    and enjoy travel experiences crafted with care.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 justify-content-lg-start justify-content-center">
+                    <a href="/Auth/Login" class="btn btn-light shadow">
+                        <i class="fas fa-sign-in-alt me-2"></i>User Login
+                    </a>
+
+                    <a href="/Auth/Register" class="btn btn-outline-light shadow">
+                        <i class="fas fa-user-plus me-2"></i>Register
+                    </a>
+
+                    <a href="/Admin/Login" class="btn btn-danger shadow">
+                        <i class="fas fa-user-shield me-2"></i>Admin
+                    </a>
+                </div>
+            </div>
+
+            <!-- RIGHT -->
+            <div class="col-lg-6 text-center mt-5 mt-lg-0">
+                <img src="https://i.imgur.com/6p7kK1x.png" alt="Travel illustration">
+            </div>
+
+        </div>
+    </div>
+</section>

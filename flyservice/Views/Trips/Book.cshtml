@@ -1,0 +1,1372 @@
+@model flyservice.Models.BookingViewModel
+@{
+    ViewData["Title"] = $"Book {Model.Destination}";
+
+    int maxRooms = Model.AvailableRooms;
+    bool isHoneymoon = ViewBag.IsHoneymoon != null && (bool)ViewBag.IsHoneymoon;
+    if (isHoneymoon) maxRooms = 1;
+
+    bool isAvailable = Model.AvailableRooms > 0;
+    bool canUserBook = ViewBag.CanBook != null && (bool)ViewBag.CanBook;
+    int userActiveBookings = ViewBag.UserActiveBookings != null ? (int)ViewBag.UserActiveBookings : 0;
+    int bookingLimit = ViewBag.BookingLimit != null ? (int)ViewBag.BookingLimit : 3;
+    string packageImage = ViewBag.PackageImage ?? "/images/default-package.jpg";
+    string country = ViewBag.Country ?? "";
+    DateTime? startDate = ViewBag.StartDate as DateTime?;
+    DateTime? endDate = ViewBag.EndDate as DateTime?;
+    string tripDescription = ViewBag.TripDescription ?? "";
+    
+    int? tripDuration = null;
+    if (startDate.HasValue && endDate.HasValue)
+    {
+        tripDuration = (endDate.Value - startDate.Value).Days;
+    }
+}
+
+<!-- Enhanced Hero Section -->
+<div class="hero-section-wrapper">
+    <div class="hero-image-container">
+        <img src="@packageImage" alt="@Model.Destination" class="hero-background-image" />
+        <div class="hero-overlay-gradient"></div>
+        <div class="hero-content-wrapper">
+            <div class="container">
+                <!-- Navigation Bar -->
+                <div class="hero-nav-bar">
+                    <a asp-controller="Trips" asp-action="Shop" class="btn-back-to-shop">
+                        <i class="fa-solid fa-arrow-left me-2"></i> Back to Shop
+                    </a>
+                    <span class="package-type-badge">
+                        @if (ViewBag.IsHoneymoon != null && (bool)ViewBag.IsHoneymoon)
+                        {
+                            <i class="fa-solid fa-heart me-2"></i><span>Honeymoon Package</span>
+                        }
+                        else
+                        {
+                            <i class="fa-solid fa-plane me-2"></i><span>Travel Package</span>
+                        }
+                    </span>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Main Content -->
+                    <div class="col-lg-8">
+                        <div class="hero-main-content">
+                            <h1 class="hero-title">@Model.Destination</h1>
+                            
+                            @if (!string.IsNullOrEmpty(country))
+                            {
+                                <div class="hero-location">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    <span>@country</span>
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(tripDescription))
+                            {
+                                <div class="hero-description">
+                                    <p>@tripDescription</p>
+                                </div>
+                            }
+
+                            <!-- Trip Details Cards -->
+                            <div class="trip-details-grid">
+                                @if (startDate.HasValue && endDate.HasValue)
+                                {
+                                    <div class="detail-card">
+                                        <div class="detail-icon" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);">
+                                            <i class="fa-solid fa-calendar-days"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Trip Duration</div>
+                                            <div class="detail-value">@tripDuration Days</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-card">
+                                        <div class="detail-icon" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                                            <i class="fa-solid fa-plane-departure"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Departure</div>
+                                            <div class="detail-value">@startDate.Value.ToString("MMM dd, yyyy")</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-card">
+                                        <div class="detail-icon" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                                            <i class="fa-solid fa-plane-arrival"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Return</div>
+                                            <div class="detail-value">@endDate.Value.ToString("MMM dd, yyyy")</div>
+                                        </div>
+                                    </div>
+                                }
+
+                                <div class="detail-card">
+                                    <div class="detail-icon" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);">
+                                        <i class="fa-solid fa-bed"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Available Rooms</div>
+                                        <div class="detail-value">@Model.AvailableRooms Rooms</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Price Card -->
+                    <div class="col-lg-4">
+                        <div class="hero-price-card">
+                            <div class="price-card-header">
+                                <i class="fa-solid fa-tag"></i>
+                                <span>Starting From</span>
+                            </div>
+                            <div class="price-card-body">
+                                @if (Model.HasActiveDiscount)
+                                {
+                                    <div class="price-original">$@Model.BasePrice.ToString("N2")</div>
+                                    <div class="price-discounted">
+                                        <span class="price-amount">$@Model.DiscountedPrice.ToString("N2")</span>
+                                        <span class="discount-badge">-@((int)(((Model.BasePrice - Model.DiscountedPrice) / Model.BasePrice) * 100))%</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="price-amount">$@Model.BasePrice.ToString("N2")</div>
+                                }
+                                <div class="price-note">per room / per night</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm rounded-3" role="alert">
+            <i class="bi bi-x-circle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm rounded-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (userActiveBookings >= bookingLimit)
+    {
+        <div class="alert alert-danger shadow-sm border-danger rounded-3 mb-4 d-flex align-items-center">
+            <i class="bi bi-exclamation-octagon-fill fs-2 me-3"></i>
+            <div>
+                <h5 class="alert-heading fw-bold mb-1">Booking Limit Reached</h5>
+                <p class="mb-2">You have <strong>@userActiveBookings active bookings</strong> (limit: @bookingLimit).</p>
+                <a asp-action="MyTrips" class="btn btn-sm btn-danger">View My Bookings</a>
+            </div>
+        </div>
+    }
+
+    @if (!isAvailable)
+    {
+        <div class="fully-booked-card mb-5">
+            <div class="fully-booked-header">
+                <div class="d-flex align-items-center justify-content-center position-relative" style="z-index: 1;">
+                    <i class="fa-solid fa-calendar-xmark fs-1 me-3"></i>
+                    <div class="text-center text-md-start">
+                        <h3 class="mb-0 fw-bold" style="font-size: 2rem;">Fully Booked</h3>
+                        <p class="mb-0 opacity-90">All rooms have been reserved for these dates.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 p-lg-5" style="background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);">
+                <div class="row g-4">
+                    <div class="col-md-8">
+                        <div class="alert alert-warning mb-4" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 2px solid #f59e0b; border-radius: 16px;">
+                            <h5 class="fw-bold text-dark mb-2">
+                                <i class="fa-solid fa-triangle-exclamation me-2"></i>Status Update
+                            </h5>
+                            <p class="mb-0 text-dark">All @Model.AvailableRooms rooms are currently booked. You can join the waiting list or save this to your cart.</p>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="action-card">
+                                    <div class="action-icon" style="background: var(--primary-gradient);">
+                                        <i class="fa-solid fa-cart-plus"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-2" style="color: #1e293b;">Save for Later</h5>
+                                    <p class="text-muted small mb-4">Add to cart and check back later.</p>
+                                    <form asp-action="AddToCart" asp-controller="Trips" method="post" id="addToCartFormNoRooms">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="PackageId" value="@Model.PackageId" />
+                                        <input type="hidden" name="NumberOfRooms" value="1" />
+                                        <input type="hidden" name="NumberOfPeople" value="2" />
+                                        <input type="hidden" name="ExtraRooms" value="0" />
+                                        <input type="hidden" name="BasePrice" value="@Model.BasePrice" />
+                                        <input type="hidden" name="DiscountedPrice" value="@Model.DiscountedPrice" />
+                                        <input type="hidden" name="ExtraRoomPrice" value="@Model.ExtraRoomPrice" />
+                                        <input type="hidden" name="HasActiveDiscount" value="@Model.HasActiveDiscount.ToString().ToLower()" />
+                                        <input type="hidden" name="Destination" value="@Model.Destination" />
+                                        <input type="hidden" name="AvailableRooms" value="@Model.AvailableRooms" />
+                                        <button type="submit" class="btn btn-primary w-100 fw-bold" style="padding: 0.75rem;">
+                                            <i class="fa-solid fa-cart-plus me-2"></i>Add to Cart
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="action-card">
+                                    <div class="action-icon" style="background: var(--warning-gradient);">
+                                        <i class="fa-solid fa-hourglass-half"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-2" style="color: #1e293b;">Join Waiting List</h5>
+                                    <p class="text-muted small mb-4">Get notified instantly if a room opens up.</p>
+                                    <button type="button" class="btn btn-warning w-100 fw-bold" data-bs-toggle="modal" data-bs-target="#waitingListModal" style="padding: 0.75rem;">
+                                        Join Waiting List
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="waiting-list-info mt-4">
+                            <h6 class="fw-bold mb-3" style="color: #92400e;">
+                                <i class="fa-solid fa-info-circle me-2"></i>How the Waiting List Works:
+                            </h6>
+                            <ul class="list-unstyled mb-0" style="color: #78350f;">
+                                <li class="mb-2">
+                                    <i class="fa-solid fa-check-circle" style="background: #10b981; color: white;"></i>
+                                    First come, first served based on signup time.
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fa-solid fa-clock" style="background: #3b82f6; color: white;"></i>
+                                    You get a 24-hour reservation window when notified.
+                                </li>
+                                <li class="mb-0">
+                                    <i class="fa-solid fa-envelope-circle-check" style="background: #8b5cf6; color: white;"></i>
+                                    Instant email notification when rooms become available.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="stats-card h-100">
+                            <h6 class="mb-4 fw-bold text-uppercase ls-1" style="color: #64748b; font-size: 0.85rem;">Live Stats</h6>
+                            <div class="mb-4">
+                                <label class="small text-muted fw-bold text-uppercase">Waiting List</label>
+                                <div class="d-flex align-items-baseline mt-2">
+                                    <h2 class="fw-bold mb-0 me-2" style="background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 2.5rem;">@(ViewBag.WaitingListCount ?? 0)</h2>
+                                    <span class="text-muted">people inline</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="small text-muted fw-bold text-uppercase">Estimated Wait</label>
+                                <h4 class="fw-bold mb-0 mt-2" style="color: #1e293b;">@(ViewBag.EstimatedWaitTime ?? "Unknown")</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (isAvailable && canUserBook)
+    {
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="booking-form-section">
+                    <div class="mb-4">
+                        <h3 class="mb-2 fw-bold" style="font-size: 2rem; color: #1e293b;">
+                            <i class="fa-solid fa-pen-to-square me-2" style="color: #3b82f6;"></i>Booking Details
+                        </h3>
+                        <p class="text-muted mb-0">Customize your trip preferences</p>
+                    </div>
+                    <div>
+                        <form id="bookingForm" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="PackageId" />
+                            <input type="hidden" asp-for="Destination" />
+                            <input type="hidden" asp-for="BasePrice" />
+                            <input type="hidden" asp-for="DiscountedPrice" />
+                            <input type="hidden" asp-for="ExtraRoomPrice" />
+                            <input type="hidden" asp-for="AvailableRooms" />
+                            <input type="hidden" asp-for="HasActiveDiscount" />
+
+                            @if (isHoneymoon)
+                            {
+                                <div class="alert alert-warning d-flex align-items-center rounded-3 mb-4">
+                                    <i class="bi bi-heart-fill fs-3 me-3 text-danger"></i>
+                                    <div>
+                                        <strong>Honeymoon Special!</strong>
+                                        <div class="small">This package is limited to 1 room for a romantic experience.</div>
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="mb-4">
+                                <label asp-for="NumberOfPeople" class="form-label fw-bold mb-3" style="font-size: 1.1rem; color: #1e293b;">
+                                    <i class="fa-solid fa-users me-2" style="color: #3b82f6;"></i>Number of Travelers
+                                </label>
+                                <div class="input-group-enhanced">
+                                    <button type="button" class="btn btn-light" onclick="decrementPeople()" style="background: white; border: none;">
+                                        <i class="fa-solid fa-minus" style="color: #64748b;"></i>
+                                    </button>
+                                    <input asp-for="NumberOfPeople" class="form-control text-center" min="1" max="20" value="@Model.NumberOfPeople" readonly />
+                                    <button type="button" class="btn btn-light" onclick="incrementPeople()" style="background: white; border: none;">
+                                        <i class="fa-solid fa-plus" style="color: #64748b;"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text mt-2" style="color: #64748b;">
+                                    <i class="fa-solid fa-info-circle me-1"></i>Standard capacity: 2 people per room
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label asp-for="NumberOfRooms" class="form-label fw-bold mb-3" style="font-size: 1.1rem; color: #1e293b;">
+                                    <i class="fa-solid fa-bed me-2" style="color: #3b82f6;"></i>Number of Rooms
+                                </label>
+                                <div class="input-group-enhanced">
+                                    <button type="button" class="btn btn-light" onclick="decrementRooms()" style="background: white; border: none;">
+                                        <i class="fa-solid fa-minus" style="color: #64748b;"></i>
+                                    </button>
+                                    <input asp-for="NumberOfRooms" id="NumberOfRooms" class="form-control text-center" min="1" max="@maxRooms" value="@Model.NumberOfRooms" readonly />
+                                    <button type="button" class="btn btn-light" onclick="incrementRooms()" style="background: white; border: none;">
+                                        <i class="fa-solid fa-plus" style="color: #64748b;"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="NumberOfRooms" class="text-danger fw-bold small"></span>
+                            </div>
+
+                            @if (!isHoneymoon)
+                            {
+                                <div class="mb-4">
+                                    <label asp-for="ExtraRooms" class="form-label fw-bold mb-3" style="font-size: 1.1rem; color: #1e293b;">
+                                        <i class="fa-solid fa-bed me-2" style="color: #8b5cf6;"></i>Extra Rooms 
+                                        <span class="badge bg-secondary ms-1">Optional</span>
+                                    </label>
+                                    <div class="input-group-enhanced">
+                                        <button type="button" class="btn btn-light" onclick="decrementExtraRooms()" style="background: white; border: none;">
+                                            <i class="fa-solid fa-minus" style="color: #64748b;"></i>
+                                        </button>
+                                        <input asp-for="ExtraRooms" id="ExtraRooms" class="form-control text-center" min="0" max="5" value="@Model.ExtraRooms" readonly />
+                                        <button type="button" class="btn btn-light" onclick="incrementExtraRooms()" style="background: white; border: none;">
+                                            <i class="fa-solid fa-plus" style="color: #64748b;"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="row g-3 mt-4">
+                                <div class="col-md-6">
+                                    <button type="submit" formaction="@Url.Action("AddToCart", "Trips")" class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm py-3">
+                                        <i class="bi bi-cart-plus me-2"></i> Add to Cart
+                                    </button>
+                                </div>
+                                <div class="col-md-6">
+                                    <button type="submit" formaction="@Url.Action("BuyNowDirect", "Trips")" class="btn btn-success btn-lg w-100 rounded-pill shadow-sm py-3">
+                                        <i class="bi bi-lightning-fill me-2"></i> Buy Now
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="order-summary-card">
+                    <div class="order-summary-header">
+                        <h4 class="mb-0 fw-bold" style="font-size: 1.5rem;">
+                            <i class="fa-solid fa-receipt me-2"></i>Order Summary
+                        </h4>
+                    </div>
+                    <div class="p-4">
+                        <div class="text-center py-4 border-bottom">
+                            <small class="text-muted fw-bold text-uppercase ls-1" style="color: #64748b;">Total Amount</small>
+                            <h1 class="total-amount-display mb-0" id="totalPriceDisplay">$@Model.TotalPrice.ToString("N2")</h1>
+                        </div>
+
+                        <div class="stats-grid mt-4">
+                            <div class="row g-0">
+                                <div class="col-6 stat-item border-end">
+                                    <div class="stat-value" id="peopleCount">@Model.NumberOfPeople</div>
+                                    <div class="stat-label">Travelers</div>
+                                </div>
+                                <div class="col-6 stat-item">
+                                    <div class="stat-value" id="totalRoomsCount">@(Model.NumberOfRooms + Model.ExtraRooms)</div>
+                                    <div class="stat-label">Total Rooms</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (Model.HasActiveDiscount)
+                        {
+                            <div class="alert alert-success mt-4 mb-0" style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border: 2px solid #10b981; color: #065f46;">
+                                <div class="d-flex align-items-center">
+                                    <i class="fa-solid fa-tag fs-4 me-3" style="color: #10b981;"></i>
+                                    <div>
+                                        <strong class="d-block">Discount Applied!</strong>
+                                        <span class="small">You are saving $@((Model.BasePrice - Model.DiscountedPrice).ToString("N2")) per room.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @using flyservice.Models
+    @{
+        var reviews = ViewData["ApprovedReviews"] as List<TripReview> ?? new();
+        bool canReview = ViewBag.CanReview == true;
+        var averageRating = reviews.Any() ? reviews.Average(r => r.Rating) : 0;
+        var totalReviews = reviews.Count;
+    }
+
+    <div class="my-5 py-3"></div>
+
+    <div class="reviews-section mb-5">
+        <div class="reviews-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h3 class="mb-1 fw-bold" style="font-size: 1.8rem; color: #1e293b;">
+                        <i class="fa-solid fa-star me-2" style="color: #f59e0b;"></i>Trip Reviews
+                    </h3>
+                    <p class="mb-0 text-muted">See what other travelers say about this package</p>
+                </div>
+                @if (totalReviews > 0)
+                {
+                    <div class="px-4 py-3 rounded-3" style="background: white; border: 2px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="display-6 fw-bold" style="background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">@averageRating.ToString("F1")</span>
+                            <div class="text-start lh-1">
+                                <div class="text-warning small">
+                                    @for (int i = 0; i < 5; i++)
+                                    {
+                                        <i class="fa-solid @(i < Math.Round(averageRating) ? "fa-star" : "fa-star")" style="@(i < Math.Round(averageRating) ? "color: #f59e0b;" : "color: #e2e8f0;")"></i>
+                                    }
+                                </div>
+                                <div class="text-muted small">@totalReviews reviews</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="p-4 p-md-5" style="background: white;">
+            @if (canReview)
+            {
+                <div class="card border border-primary border-opacity-25 rounded-3 mb-5 bg-primary bg-opacity-10">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-pencil-fill me-2"></i>Write a Review</h5>
+                        <form method="post" action="@Url.Action("AddTripReview","Reviews")">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="travelPackageId" value="@Model.PackageId" />
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold small text-uppercase text-muted">Rating</label>
+                                    <select class="form-select border-primary" name="rating">
+                                        <option value="5">★★★★★ Excellent</option>
+                                        <option value="4">★★★★☆ Very Good</option>
+                                        <option value="3">★★★☆☆ Good</option>
+                                        <option value="2">★★☆☆☆ Fair</option>
+                                        <option value="1">★☆☆☆☆ Poor</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label fw-bold small text-uppercase text-muted">Your Experience</label>
+                                    <textarea class="form-control border-primary" name="comment" rows="1" placeholder="Share your thoughts..."></textarea>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button class="btn btn-primary w-100 fw-bold">Submit</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-light border rounded-3 mb-5 d-flex align-items-center text-muted">
+                    <i class="bi bi-info-circle fs-5 me-3"></i>
+                    <div>
+                        <strong>Note:</strong> Reviews are available only to verified customers who have purchased this trip.
+                    </div>
+                </div>
+            }
+
+            @if (!reviews.Any())
+            {
+                <div class="text-center py-5 text-muted opacity-50">
+                    <i class="bi bi-chat-square-dots display-1"></i>
+                    <p class="mt-3 fs-5">No reviews yet. Be the first to share your experience!</p>
+                </div>
+            }
+            else
+            {
+                <div class="row g-4">
+                    @foreach (var r in reviews)
+                    {
+                        <div class="col-12">
+                            <div class="review-card">
+                                <div class="d-flex justify-content-between mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="review-avatar me-3">
+                                            @(r.User?.Username?.Substring(0, 1).ToUpper() ?? "?")
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold" style="color: #1e293b; font-size: 1.1rem;">@r.User?.Username</div>
+                                            <div class="text-muted small">@r.CreatedAt.ToString("MMM dd, yyyy")</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-warning">
+                                        @for (int i = 0; i < r.Rating; i++)
+                                        {
+                                            <i class="fa-solid fa-star"></i>
+                                        }
+                                        @for (int i = r.Rating; i < 5; i++)
+                                        {
+                                            <i class="fa-regular fa-star" style="color: #e2e8f0;"></i>
+                                        }
+                                    </div>
+                                </div>
+                                <p class="mb-0" style="color: #475569; line-height: 1.6;">@r.Comment</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="waitingListModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-warning text-dark border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="bi bi-clock-history me-2"></i>Join Waiting List</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-white">
+                <p class="text-muted mb-4">Enter the number of rooms you need. We will email you immediately if availability opens up.</p>
+
+                <form asp-action="JoinWaitingList" method="post" id="waitingListForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="packageId" value="@Model.PackageId" />
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-dark">Number of Rooms Required</label>
+                        <div class="input-group">
+                            <button type="button" class="btn btn-outline-secondary" onclick="decrementWaitingRooms()"><i class="bi bi-dash-lg"></i></button>
+                            <input type="number" name="requestedRooms" id="waitingListRooms" class="form-control text-center fw-bold border-secondary border-opacity-25" min="1" value="1" required />
+                            <button type="button" class="btn btn-outline-secondary" onclick="incrementWaitingRooms()"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning w-100 rounded-pill fw-bold py-2 shadow-sm">
+                        Confirm & Join List
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --warning-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --purple-gradient: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+            --pink-gradient: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+        }
+
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* Enhanced Hero Section */
+        .hero-section-wrapper {
+            position: relative;
+            width: 100%;
+            min-height: 700px;
+            overflow: hidden;
+            margin-bottom: 3rem;
+        }
+
+        .hero-image-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 700px;
+        }
+
+        .hero-background-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.6) contrast(1.15) saturate(1.3);
+            animation: fadeInUp 1s ease-out, imageZoom 20s ease-in-out infinite;
+            transform: scale(1.05);
+        }
+
+        @@keyframes imageZoom {
+            0%, 100% { transform: scale(1.05); }
+            50% { transform: scale(1.1); }
+        }
+
+        .hero-overlay-gradient {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(0,0,0,0.3) 0%,
+                rgba(0,0,0,0.4) 30%,
+                rgba(0,0,0,0.7) 70%,
+                rgba(0,0,0,0.95) 100%
+            );
+            pointer-events: none;
+        }
+
+        .hero-content-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: flex-end;
+            padding: 3rem 0;
+            z-index: 2;
+        }
+
+        .hero-nav-bar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-back-to-shop {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            border: 2px solid rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-back-to-shop:hover {
+            background: rgba(255,255,255,0.25);
+            border-color: rgba(255,255,255,0.5);
+            transform: translateX(-5px);
+            color: white;
+        }
+
+        .package-type-badge {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 600;
+            border: 2px solid rgba(255,255,255,0.3);
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .hero-main-content {
+            color: white;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero-title {
+            font-size: 4.5rem;
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            text-shadow: 3px 3px 15px rgba(0,0,0,0.8), 0 0 30px rgba(0,0,0,0.5);
+            line-height: 1.1;
+            letter-spacing: -1px;
+        }
+
+        .hero-location {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .hero-location i {
+            color: #fbbf24;
+            font-size: 1.5rem;
+        }
+
+        .hero-description {
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(15px);
+            padding: 2rem;
+            border-radius: 20px;
+            margin-bottom: 2.5rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            max-width: 800px;
+        }
+
+        .hero-description p {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            margin: 0;
+            color: rgba(255,255,255,0.95);
+        }
+
+        .trip-details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .detail-card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .detail-card:hover {
+            background: rgba(255,255,255,0.25);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .detail-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .detail-content {
+            flex: 1;
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: white;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .hero-price-card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.3);
+            animation: fadeInUp 1s ease-out 0.2s both;
+        }
+
+        .price-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #64748b;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .price-card-header i {
+            color: #3b82f6;
+            font-size: 1.25rem;
+        }
+
+        .price-card-body {
+            text-align: center;
+        }
+
+        .price-original {
+            font-size: 1.5rem;
+            color: #94a3b8;
+            text-decoration: line-through;
+            margin-bottom: 0.5rem;
+        }
+
+        .price-discounted {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .price-amount {
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: var(--success-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+
+        .discount-badge {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .price-note {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 0.75rem;
+            font-weight: 500;
+        }
+
+        @@media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .hero-section-wrapper {
+                min-height: 600px;
+            }
+
+            .hero-image-container {
+                min-height: 600px;
+            }
+
+            .trip-details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .price-amount {
+                font-size: 2.5rem;
+            }
+        }
+
+        /* Cards Enhanced */
+        .card {
+            border-radius: 24px !important;
+            border: none !important;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.1) !important;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: fadeInUp 0.8s ease-out both;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 70px rgba(0,0,0,0.15) !important;
+        }
+
+        .card-header {
+            border-radius: 24px 24px 0 0 !important;
+            border: none !important;
+        }
+
+        /* Booking Form Enhanced */
+        .booking-form-section {
+            background: white;
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+
+        .input-group-enhanced {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 16px;
+            padding: 0.5rem;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .input-group-enhanced:focus-within {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+            background: white;
+        }
+
+        .input-group-enhanced .btn {
+            border-radius: 12px;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .input-group-enhanced .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .input-group-enhanced .form-control {
+            border: none !important;
+            background: transparent !important;
+            font-size: 1.3rem !important;
+            font-weight: 700 !important;
+            color: #1e293b !important;
+        }
+
+        .input-group-enhanced .form-control:read-only {
+            background: transparent !important;
+        }
+
+        /* Order Summary Enhanced */
+        .order-summary-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: sticky;
+            top: 20px;
+        }
+
+        .order-summary-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .order-summary-header::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 200px;
+            height: 200px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .total-amount-display {
+            background: var(--success-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 3rem;
+            font-weight: 800;
+        }
+
+        .stats-grid {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 2px solid #e2e8f0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        /* Buttons Enhanced */
+        .btn-primary, .btn-success {
+            border-radius: 14px !important;
+            padding: 1rem 2rem !important;
+            font-weight: 700 !important;
+            font-size: 1.1rem !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient) !important;
+            border: none !important;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 15px 40px rgba(59, 130, 246, 0.4) !important;
+        }
+
+        .btn-success {
+            background: var(--success-gradient) !important;
+            border: none !important;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 15px 40px rgba(16, 185, 129, 0.4) !important;
+        }
+
+        .btn-warning {
+            background: var(--warning-gradient) !important;
+            border: none !important;
+            color: white !important;
+            border-radius: 14px !important;
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 15px 40px rgba(245, 158, 11, 0.4) !important;
+            color: white !important;
+        }
+
+        /* Fully Booked Section Enhanced */
+        .fully-booked-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+
+        .fully-booked-header {
+            background: var(--warning-gradient);
+            color: white;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fully-booked-header::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 200px;
+            height: 200px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+
+        .action-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid transparent;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        }
+
+        .action-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+            border-color: #3b82f6;
+        }
+
+        .action-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: white;
+            margin: 0 auto 1.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        /* Reviews Section Enhanced */
+        .reviews-section {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+
+        .reviews-header {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            padding: 2rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .review-card {
+            padding: 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            transition: all 0.3s ease;
+        }
+
+        .review-card:hover {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+
+        .review-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            background: var(--primary-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        /* Alerts Enhanced */
+        .alert {
+            border-radius: 16px !important;
+            border: none !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
+        }
+
+        /* Modal Enhanced */
+        .modal-content {
+            border-radius: 24px !important;
+            border: none !important;
+            overflow: hidden !important;
+        }
+
+        .modal-header {
+            background: var(--warning-gradient) !important;
+            color: white !important;
+            border: none !important;
+            padding: 1.5rem 2rem !important;
+        }
+
+        .modal-body {
+            padding: 2rem !important;
+        }
+
+        /* Waiting List Info Enhanced */
+        .waiting-list-info {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 2px solid #f59e0b;
+        }
+
+        .waiting-list-info li {
+            padding: 0.5rem 0;
+        }
+
+        .waiting-list-info i {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 0.5rem;
+        }
+
+        /* Stats Card Enhanced */
+        .stats-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            border: 2px solid #e2e8f0;
+        }
+
+        /* Clean inputs */
+        input.form-control {
+            color: #212529 !important;
+            background-color: #fff !important;
+        }
+
+        input.form-control:read-only {
+            background-color: transparent !important;
+        }
+
+        .ls-1 {
+            letter-spacing: 1px;
+        }
+
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+
+        .hover-shadow:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        const basePricePerRoom = @(Model.HasActiveDiscount? Model.DiscountedPrice: Model.BasePrice);
+        const extraRoomPrice = @Model.ExtraRoomPrice;
+        const availableRooms = @Model.AvailableRooms;
+        const isHoneymoon = @isHoneymoon.ToString().ToLower();
+
+        function calculateTotal() {
+            let people = parseInt($('#NumberOfPeople').val()) || 1;
+            let rooms = parseInt($('#NumberOfRooms').val()) || 1;
+            let extraRooms = parseInt($('#ExtraRooms').val()) || 0;
+
+            if (isHoneymoon && rooms > 1) {
+                rooms = 1;
+                $('#NumberOfRooms').val(1);
+            }
+
+            let totalRooms = rooms + extraRooms;
+
+            // Limit check logic
+            if (totalRooms > availableRooms) {
+                extraRooms = Math.max(0, availableRooms - rooms);
+                $('#ExtraRooms').val(extraRooms);
+                totalRooms = rooms + extraRooms;
+                showRoomLimitWarning(`<i class="bi bi-exclamation-triangle-fill me-2"></i> Only <strong>${availableRooms}</strong> rooms available.`);
+            } else {
+                hideRoomLimitWarning();
+            }
+
+            const maxPeople = rooms * 2;
+            if (people > maxPeople) {
+                $('#NumberOfPeople').addClass('is-invalid border-danger text-danger');
+            } else {
+                $('#NumberOfPeople').removeClass('is-invalid border-danger text-danger');
+            }
+
+            $('#peopleCount').text(people);
+            $('#totalRoomsCount').text(totalRooms);
+
+            const totalPrice = rooms * basePricePerRoom + extraRooms * extraRoomPrice;
+            $('#totalPriceDisplay').text('$' + totalPrice.toFixed(2));
+
+            return totalPrice;
+        }
+
+        function showRoomLimitWarning(msg) {
+            let w = $('#roomLimitWarning');
+            if (!w.length) {
+                w = $('<div id="roomLimitWarning" class="alert alert-warning mt-3 shadow-sm rounded-3 small"></div>');
+                $('#bookingForm').prepend(w);
+            }
+            w.html(msg).show();
+        }
+
+        function hideRoomLimitWarning() {
+            $('#roomLimitWarning').hide();
+        }
+
+        $(document).ready(function(){
+            calculateTotal();
+            $('input[type="number"]').on('input', calculateTotal);
+        });
+
+        // Input Button Helpers
+        function incrementPeople(){
+            let i=$('#NumberOfPeople');
+            let v=parseInt(i.val())||1;
+            if(v<20) { i.val(v+1).trigger('input'); }
+        }
+        function decrementPeople(){
+            let i=$('#NumberOfPeople');
+            let v=parseInt(i.val())||2;
+            if(v>1) { i.val(v-1).trigger('input'); }
+        }
+        function incrementRooms(){
+            let i=$('#NumberOfRooms');
+            let v=parseInt(i.val())||1;
+            if(v<@maxRooms) { i.val(v+1).trigger('input'); }
+        }
+        function decrementRooms(){
+            let i=$('#NumberOfRooms');
+            let v=parseInt(i.val())||2;
+            if(v>1) { i.val(v-1).trigger('input'); }
+        }
+        function incrementExtraRooms(){
+            let i=$('#ExtraRooms');
+            let v=parseInt(i.val())||0;
+            if(v<5) { i.val(v+1).trigger('input'); }
+        }
+        function decrementExtraRooms(){
+            let i=$('#ExtraRooms');
+            let v=parseInt(i.val())||1;
+            if(v>0) { i.val(v-1).trigger('input'); }
+        }
+
+        // Waiting List Logic
+        function incrementWaitingRooms(){
+            let i=$('#waitingListRooms');
+            let v=parseInt(i.val())||1;
+            i.val(v+1);
+        }
+        function decrementWaitingRooms(){
+            let i=$('#waitingListRooms');
+            let v=parseInt(i.val())||2;
+            if(v>1) { i.val(v-1); }
+        }
+    </script>
+}

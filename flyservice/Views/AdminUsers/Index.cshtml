@@ -1,0 +1,464 @@
+@model IEnumerable<flyservice.Models.User>
+
+@{
+    ViewData["Title"] = "Users Management";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+<style>
+    body {
+        background: #f6f8fb;
+    }
+
+    .page-wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .hero {
+        border: 0;
+        border-radius: 22px;
+        background: linear-gradient(135deg,#4FACFE,#00f2fe);
+        color: #fff;
+        box-shadow: 0 14px 35px rgba(0,0,0,.12);
+        overflow: hidden;
+    }
+
+        .hero .hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,.15);
+            border: 1px solid rgba(255,255,255,.22);
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+    .soft-card {
+        border: 0;
+        border-radius: 18px;
+        box-shadow: 0 10px 25px rgba(0,0,0,.08);
+    }
+
+    .btn-soft {
+        border-radius: 12px;
+        font-weight: 700;
+        padding: 10px 14px;
+    }
+
+    .table thead th {
+        background: #f1f4ff;
+        border-bottom: 0;
+    }
+
+    .table td, .table th {
+        vertical-align: middle;
+    }
+
+    .avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+        font-weight: 800;
+        font-size: 1.2rem;
+        flex: 0 0 auto;
+        box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+    }
+
+    .user-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        border-left: 4px solid #667eea;
+        margin-bottom: 1rem;
+    }
+
+    .user-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    }
+
+    .user-card.blocked {
+        border-left-color: #ef4444;
+        opacity: 0.85;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .user-details {
+        flex: 1;
+    }
+
+    .user-stats {
+        display: flex;
+        gap: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #f0f0f0;
+        flex-wrap: wrap;
+    }
+
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #6b7280;
+        font-size: 0.9rem;
+    }
+
+    .stat-item i {
+        color: #667eea;
+    }
+
+    .view-toggle {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .view-toggle-btn {
+        padding: 0.5rem 1rem;
+        border: 2px solid #e5e7eb;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .view-toggle-btn.active {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+    }
+
+    .card-view {
+        display: none;
+    }
+
+    .card-view.active {
+        display: block;
+    }
+
+    .table-view {
+        display: block;
+    }
+
+    .table-view.hidden {
+        display: none;
+    }
+
+    .search-box .form-control {
+        border-radius: 14px;
+        padding: 12px 14px;
+        border: 0;
+        background: #f8f9fa;
+    }
+</style>
+
+<div class="container mt-4 page-wrap">
+
+    <div class="card hero mb-4">
+        <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h2 class="fw-bold mb-1"><i class="fa-solid fa-users me-2"></i>Users Management</h2>
+                <div class="opacity-90">Create, block/activate, view history, and remove users.</div>
+                <div class="hint">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    Admin only area
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light btn-soft" href="@Url.Action("Dashboard", "Admin")">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Dashboard
+                </a>
+                <a class="btn btn-success btn-soft" href="@Url.Action("Create", "AdminUsers")">
+                    <i class="fa-solid fa-user-plus me-2"></i>Add New User
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger soft-card p-3">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success soft-card p-3">@TempData["Success"]</div>
+    }
+
+    <div class="card soft-card">
+        <div class="card-body p-4">
+
+            <div class="row g-3 align-items-center mb-3">
+                <div class="col-md-6">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-list me-2 text-primary"></i>All Users</h5>
+                    <div class="text-muted" style="font-size:.95rem;">Tip: search by username/email.</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="search-box">
+                        <input id="userSearch" class="form-control" placeholder="Search users..." />
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Toggle -->
+            <div class="view-toggle">
+                <button class="view-toggle-btn active" data-view="table" onclick="switchView('table')">
+                    <i class="fa-solid fa-table me-1"></i>Table View
+                </button>
+                <button class="view-toggle-btn" data-view="card" onclick="switchView('card')">
+                    <i class="fa-solid fa-th-large me-1"></i>Card View
+                </button>
+            </div>
+
+            <!-- Card View -->
+            <div class="card-view" id="cardView">
+                <div class="row g-3">
+                    @foreach (var u in Model)
+                    {
+                        <div class="col-md-6 col-lg-4 user-card-row" data-search="@(u.Username + " " + u.Email)">
+                            <div class="user-card @(!u.IsActive ? "blocked" : "")">
+                                <div class="user-info">
+                                    <div class="avatar">@((u.Username?.Length ?? 0) > 0 ? char.ToUpper(u.Username[0]).ToString() : "U")</div>
+                                    <div class="user-details">
+                                        <div class="fw-bold mb-1">@u.Username</div>
+                                        <div class="text-muted small">@u.Email</div>
+                                        <div class="mt-1">
+                                            @if (u.IsActive)
+                                            {
+                                                <span class="badge bg-success">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Blocked</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="user-stats">
+                                    <div class="stat-item">
+                                        <i class="fa-solid fa-id-card"></i>
+                                        <span>ID: #@u.Id</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <i class="fa-solid fa-bookmark"></i>
+                                        <span>Max: @u.MaxActiveBookings</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <i class="fa-solid fa-calendar"></i>
+                                        <span>@u.CreatedAt.ToString("MMM dd, yyyy")</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <a class="btn btn-primary btn-sm btn-soft" href="@Url.Action("Details", "AdminUsers", new { id = u.Id })">
+                                        <i class="fa-solid fa-circle-info me-1"></i>Details
+                                    </a>
+                                    <form method="post" action="@Url.Action("ToggleActive","AdminUsers", new { id = u.Id })" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-soft @(u.IsActive ? "btn-warning" : "btn-success")">
+                                            <i class="fa-solid @(u.IsActive ? "fa-ban" : "fa-check") me-1"></i>
+                                            @(u.IsActive ? "Block" : "Activate")
+                                        </button>
+                                    </form>
+                                    <button type="button" class="btn btn-danger btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#deleteUserModal"
+                                            data-userid="@u.Id" data-username="@u.Username" data-email="@u.Email">
+                                        <i class="fa-solid fa-trash me-1"></i>Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Table View -->
+            <div class="table-responsive table-view" id="tableView">
+                <table class="table table-hover align-middle" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th style="width:80px;">ID</th>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th style="width:140px;">Created</th>
+                            <th style="width:120px;">Status</th>
+                            <th style="width:170px;">Max Bookings</th>
+                            <th style="width:320px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model)
+                        {
+                            <tr class="user-row" data-search="@(u.Username + " " + u.Email)">
+                                <td class="fw-bold">#@u.Id</td>
+
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar">@((u.Username?.Length ?? 0) > 0 ? char.ToUpper(u.Username[0]).ToString() : "U")</div>
+                                        <div>
+                                            <div class="fw-bold">@u.Username</div>
+                                            <div class="text-muted" style="font-size:.85rem;">User ID: @u.Id</div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>@u.Email</td>
+
+                                <td>@u.CreatedAt.ToString("yyyy-MM-dd")</td>
+
+                                <td>
+                                    @if (u.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Blocked</span>
+                                    }
+                                </td>
+
+                                <td>@u.MaxActiveBookings</td>
+
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a class="btn btn-primary btn-sm btn-soft"
+                                           href="@Url.Action("Details", "AdminUsers", new { id = u.Id })">
+                                            <i class="fa-solid fa-circle-info me-1"></i>Details
+                                        </a>
+
+                                        <form method="post" action="@Url.Action("ToggleActive","AdminUsers", new { id = u.Id })">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-soft @(u.IsActive ? "btn-warning" : "btn-success")">
+                                                <i class="fa-solid @(u.IsActive ? "fa-ban" : "fa-check") me-1"></i>
+                                                @(u.IsActive ? "Block" : "Activate")
+                                            </button>
+                                        </form>
+
+                                        <!-- ✅ Delete (opens modal) -->
+                                        <button type="button"
+                                                class="btn btn-danger btn-sm btn-soft"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteUserModal"
+                                                data-userid="@u.Id"
+                                                data-username="@u.Username"
+                                                data-email="@u.Email">
+                                            <i class="fa-solid fa-trash me-1"></i>Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ✅ Delete User Modal -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:18px; overflow:hidden;">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Delete User</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <p class="mb-2">You are about to permanently delete this user:</p>
+
+                <div class="soft-card p-3" style="background:#f8f9fa;">
+                    <div class="fw-bold" id="du_name"></div>
+                    <div class="text-muted" id="du_email" style="font-size:.95rem;"></div>
+                </div>
+
+                <div class="alert alert-warning mt-3 mb-0">
+                    <strong>Warning:</strong> This will also delete the user's bookings/orders/cart/waiting-list records (if exist).
+                </div>
+            </div>
+
+            <div class="modal-footer p-3">
+                <button type="button" class="btn btn-outline-secondary btn-soft" data-bs-dismiss="modal">Cancel</button>
+
+                <form id="deleteUserForm" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger btn-soft">
+                        <i class="fa-solid fa-trash me-2"></i>Confirm Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Search filter
+        document.getElementById('userSearch').addEventListener('input', function () {
+            const q = this.value.toLowerCase().trim();
+            // Filter table rows
+            document.querySelectorAll('.user-row').forEach(r => {
+                const text = (r.dataset.search || '').toLowerCase();
+                r.style.display = text.includes(q) ? '' : 'none';
+            });
+            // Filter card rows
+            document.querySelectorAll('.user-card-row').forEach(r => {
+                const text = (r.dataset.search || '').toLowerCase();
+                r.style.display = text.includes(q) ? '' : 'none';
+            });
+        });
+
+        // View toggle function
+        function switchView(view) {
+            const tableView = document.getElementById('tableView');
+            const cardView = document.getElementById('cardView');
+            const buttons = document.querySelectorAll('.view-toggle-btn');
+
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.view === view) {
+                    btn.classList.add('active');
+                }
+            });
+
+            if (view === 'table') {
+                tableView.classList.remove('hidden');
+                cardView.classList.remove('active');
+            } else {
+                tableView.classList.add('hidden');
+                cardView.classList.add('active');
+            }
+        }
+
+        // Wire modal -> form action
+        const modal = document.getElementById('deleteUserModal');
+        modal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            const id = btn.getAttribute('data-userid');
+            const name = btn.getAttribute('data-username');
+            const email = btn.getAttribute('data-email');
+
+            document.getElementById('du_name').textContent = name ? name : ('User #' + id);
+            document.getElementById('du_email').textContent = email ? email : '';
+
+            // POST /AdminUsers/Delete/{id}
+            document.getElementById('deleteUserForm').action = '/AdminUsers/Delete/' + id;
+        });
+    </script>
+}

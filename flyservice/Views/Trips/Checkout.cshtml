@@ -1,0 +1,124 @@
+﻿@model IEnumerable<flyservice.Models.CartItem>
+@{
+    ViewData["Title"] = "Checkout";
+    decimal totalAmount = Model.Sum(c => c.TotalPrice);
+    decimal tax = totalAmount * 0.10m;
+    decimal grandTotal = totalAmount + tax;
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Checkout</h2>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Review Your Order</h5>
+                </div>
+                <div class="card-body">
+                    @foreach (var item in Model)
+                    {
+                        <div class="d-flex justify-content-between align-items-start mb-3 pb-3 border-bottom">
+                            <div>
+                                <h6>@item.TravelPackage.Destination</h6>
+                                <small class="text-muted">
+                                    @item.NumberOfRooms room(s) • @item.ExtraRooms extra room(s) •
+                                    @item.NumberOfPeople people • Qty: @item.Quantity
+                                </small>
+                                @if (item.TravelPackage.Type == PackageType.Honeymoon)
+                                {
+                                    <div class="badge bg-warning text-dark mt-1">Honeymoon Package</div>
+                                }
+                            </div>
+                            <div class="text-end">
+                                <strong>$@item.TotalPrice.ToString("N2")</strong><br>
+                                <small class="text-muted">$@item.Price.ToString("N2") per room</small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Payment Information</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Payment" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Card Number</label>
+                                <input type="text" class="form-control" placeholder="1234 5678 9012 3456" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">Expiry Date</label>
+                                <input type="text" class="form-control" placeholder="MM/YY" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">CVV</label>
+                                <input type="text" class="form-control" placeholder="123" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Cardholder Name</label>
+                            <input type="text" class="form-control" placeholder="John Doe" required>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" id="saveCard" checked>
+                            <label class="form-check-label" for="saveCard">
+                                Save card for future purchases
+                            </label>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-check-circle"></i> Complete Purchase
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card sticky-top" style="top: 20px;">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal</span>
+                        <span>$@totalAmount.ToString("N2")</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tax (10%)</span>
+                        <span>$@tax.ToString("N2")</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between fw-bold fs-5">
+                        <span>Total</span>
+                        <span class="text-success">$@grandTotal.ToString("N2")</span>
+                    </div>
+
+                    <div class="alert alert-success mt-4">
+                        <i class="bi bi-shield-check"></i>
+                        <strong>Secure Payment</strong><br>
+                        Your payment information is encrypted and secure.
+                    </div>
+
+                    <div class="alert alert-info mt-3">
+                        <i class="bi bi-info-circle"></i>
+                        <small>
+                            By completing your purchase, you agree to our
+                            <a href="#">Terms of Service</a> and
+                            <a href="#">Privacy Policy</a>.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

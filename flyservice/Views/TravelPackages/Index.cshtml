@@ -1,0 +1,981 @@
+@model IEnumerable<flyservice.Models.TravelPackage>
+@using flyservice.Models
+@using System
+
+@{
+    ViewData["Title"] = "Manage Packages";
+
+    string search = ViewBag.Search as string ?? "";
+    string country = ViewBag.Country as string ?? "";
+    string type = ViewBag.Type as string ?? "";
+    string minPrice = ViewBag.MinPrice?.ToString() ?? "";
+    string maxPrice = ViewBag.MaxPrice?.ToString() ?? "";
+    string startDate = ViewBag.StartDate as string ?? "";
+    string endDate = ViewBag.EndDate as string ?? "";
+    bool activeOnly = ViewBag.ActiveOnly == true;
+    bool discountedOnly = ViewBag.DiscountedOnly == true;
+    string sortOrder = ViewBag.SortOrder as string ?? "date_asc";
+
+    int totalPackages = ViewBag.TotalPackages ?? 0;
+    int activePackages = ViewBag.ActivePackages ?? 0;
+    int totalRooms = ViewBag.TotalRooms ?? 0;
+    int waitingListCount = ViewBag.WaitingListCount ?? 0;
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-gradient: linear-gradient(135deg, #232526 0%, #414345 100%);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+        min-height: 100vh;
+    }
+
+    /* Hero Header */
+    .admin-hero {
+        background: var(--primary-gradient);
+        border-radius: 24px;
+        padding: 2.5rem;
+        color: white;
+        box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .admin-hero::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 400px;
+        height: 400px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+    }
+
+    .admin-hero::after {
+        content: '';
+        position: absolute;
+        bottom: -30%;
+        left: -10%;
+        width: 300px;
+        height: 300px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 50%;
+    }
+
+    /* Stats Cards */
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        border: none;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.12);
+    }
+
+    .stat-card .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+    }
+
+    .stat-card .stat-number {
+        font-size: 2.5rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .stat-card .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    /* Filter Section */
+    .filter-section {
+        background: white;
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .filter-input .input-group-text {
+        background: linear-gradient(135deg, #f0f4ff 0%, #e8ecff 100%);
+        border: 2px solid #e8ecff;
+        color: #667eea;
+        border-radius: 14px 0 0 14px;
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+    }
+
+    .filter-input .form-control,
+    .filter-input .form-select {
+        border: 2px solid #e8ecff;
+        border-left: none;
+        background: #fafbff;
+        border-radius: 0 14px 14px 0;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .filter-input .form-control:focus,
+    .filter-input .form-select:focus {
+        background: white;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+    }
+
+    /* Package Cards */
+    .package-card {
+        background: white;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border: none;
+        height: 100%;
+    }
+
+    .package-card:hover {
+        transform: translateY(-10px) scale(1.02);
+        box-shadow: 0 30px 60px rgba(102, 126, 234, 0.25);
+    }
+
+    .package-image {
+        height: 200px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .package-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+    .package-card:hover .package-image img {
+        transform: scale(1.15);
+    }
+
+    .package-image .overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.7) 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .package-card:hover .package-image .overlay {
+        opacity: 1;
+    }
+
+    .package-badges {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .badge-pill {
+        padding: 8px 16px;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.75rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .badge-discount {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+        color: white;
+        animation: pulse 2s infinite;
+    }
+
+    .badge-inactive {
+        background: rgba(108, 117, 125, 0.9);
+        color: white;
+    }
+
+    .badge-type {
+        background: rgba(255,255,255,0.95);
+        color: #667eea;
+    }
+
+    .badge-rooms {
+        background: rgba(17, 153, 142, 0.9);
+        color: white;
+    }
+
+    @@keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+
+    .package-content {
+        padding: 1.5rem;
+    }
+
+    .package-title {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #1a1a2e;
+        margin-bottom: 0.5rem;
+    }
+
+    .package-country {
+        color: #667eea;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .package-price {
+        font-size: 1.8rem;
+        font-weight: 800;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .package-price-old {
+        font-size: 1rem;
+        color: #adb5bd;
+        text-decoration: line-through;
+    }
+
+    .package-dates {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        margin: 1rem 0;
+    }
+
+    /* Action Buttons */
+    .btn-action {
+        border-radius: 12px;
+        padding: 0.6rem 1rem;
+        font-weight: 600;
+        font-size: 0.85rem;
+        transition: all 0.3s ease;
+        border: none;
+    }
+
+    .btn-edit {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+
+    .btn-price {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        color: white;
+    }
+
+    .btn-price:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(17, 153, 142, 0.4);
+        color: white;
+    }
+
+    .btn-discount {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+    }
+
+    .btn-discount:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(245, 87, 108, 0.4);
+        color: white;
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+        color: white;
+    }
+
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(255, 65, 108, 0.4);
+        color: white;
+    }
+
+    .btn-add-new {
+        background: var(--primary-gradient);
+        color: white;
+        border-radius: 16px;
+        padding: 1rem 2rem;
+        font-weight: 700;
+        font-size: 1rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        transition: all 0.3s ease;
+    }
+
+    .btn-add-new:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+
+    /* View Toggle */
+    .view-toggle .btn {
+        border-radius: 12px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .view-toggle .btn.active {
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    /* Table View */
+    .table-modern {
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+    }
+
+    .table-modern thead {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    .table-modern thead th {
+        border: none;
+        padding: 1.2rem 1rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+    }
+
+    .table-modern tbody tr {
+        transition: all 0.3s ease;
+    }
+
+    .table-modern tbody tr:hover {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        transform: scale(1.01);
+    }
+
+    .table-modern tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f0f4ff;
+    }
+
+    /* Empty State */
+    .empty-state {
+        background: white;
+        border-radius: 24px;
+        padding: 4rem 2rem;
+        text-align: center;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+    }
+
+    .empty-state i {
+        font-size: 5rem;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Checkbox Styling */
+    .form-check-input:checked {
+        background-color: #667eea;
+        border-color: #667eea;
+    }
+
+    /* Waiting List Badge */
+    .waiting-badge {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    /* Modal Styling */
+    .modal-content {
+        border-radius: 24px;
+        border: none;
+        overflow: hidden;
+    }
+
+    .modal-header {
+        background: var(--warning-gradient);
+        color: white;
+        border: none;
+        padding: 1.5rem 2rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .modal-footer {
+        border: none;
+        padding: 1rem 2rem 2rem;
+    }
+</style>
+
+<div class="container-fluid px-4 py-4">
+    
+    <!-- Hero Header -->
+    <div class="admin-hero mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 position-relative" style="z-index: 1;">
+            <div>
+                <h1 class="fw-bold mb-2" style="font-size: 2.2rem;">
+                    <i class="fa-solid fa-suitcase-rolling me-3"></i>Package Management
+                </h1>
+                <p class="mb-0 opacity-90 fs-5">Create, edit, and manage all travel packages</p>
+            </div>
+            <div class="d-flex gap-3 flex-wrap">
+                <a href="/Admin/Dashboard" class="btn btn-light btn-lg px-4">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Dashboard
+                </a>
+                <a asp-action="Create" class="btn-add-new">
+                    <i class="fa-solid fa-plus me-2"></i>Add New Package
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background: var(--primary-gradient);">
+                        <i class="fa-solid fa-box"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number" style="color: #667eea;">@totalPackages</div>
+                        <div class="stat-label">Total Packages</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background: var(--success-gradient);">
+                        <i class="fa-solid fa-check-circle"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number" style="color: #11998e;">@activePackages</div>
+                        <div class="stat-label">Active Packages</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background: var(--info-gradient);">
+                        <i class="fa-solid fa-bed"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number" style="color: #4facfe;">@totalRooms</div>
+                        <div class="stat-label">Available Rooms</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background: var(--warning-gradient);">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number" style="color: #f5576c;">@waitingListCount</div>
+                        <div class="stat-label">In Waiting List</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert" style="border-radius: 16px; border: none; box-shadow: 0 4px 15px rgba(40, 167, 69, 0.2);">
+            <i class="fa-solid fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert" style="border-radius: 16px; border: none; box-shadow: 0 4px 15px rgba(220, 53, 69, 0.2);">
+            <i class="fa-solid fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Filter Section -->
+    <div class="filter-section mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="fw-bold mb-0" style="color: #667eea;">
+                <i class="fa-solid fa-filter me-2"></i>Search & Filter Packages
+            </h5>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-refresh me-1"></i>Reset Filters
+            </a>
+        </div>
+
+        <form method="get" action="@Url.Action("Index")">
+            <div class="row g-3">
+                
+                <!-- Search -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-search"></i></span>
+                        <input name="search" value="@search" class="form-control" placeholder="Search destination, country, description..." />
+                    </div>
+                </div>
+
+                <!-- Country -->
+                <div class="col-md-6 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-flag"></i></span>
+                        <input name="country" value="@country" class="form-control" placeholder="Country" />
+                    </div>
+                </div>
+
+                <!-- Category/Type -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-tags"></i></span>
+                        <select class="form-select" name="type">
+                            <option value="">All Categories</option>
+                            @foreach (var t in Enum.GetValues(typeof(PackageType)).Cast<PackageType>())
+                            {
+                                <option value="@t" selected="@(type == t.ToString())">@t</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Sort -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-sort"></i></span>
+                        <select class="form-select" name="sortOrder">
+                            <option value="date_asc" selected="@(sortOrder == "date_asc")">Date ↑</option>
+                            <option value="date_desc" selected="@(sortOrder == "date_desc")">Date ↓</option>
+                            <option value="price_asc" selected="@(sortOrder == "price_asc")">Price ↑</option>
+                            <option value="price_desc" selected="@(sortOrder == "price_desc")">Price ↓</option>
+                            <option value="name_asc" selected="@(sortOrder == "name_asc")">Name A-Z</option>
+                            <option value="name_desc" selected="@(sortOrder == "name_desc")">Name Z-A</option>
+                            <option value="rooms_asc" selected="@(sortOrder == "rooms_asc")">Rooms ↑</option>
+                            <option value="rooms_desc" selected="@(sortOrder == "rooms_desc")">Rooms ↓</option>
+                            <option value="category" selected="@(sortOrder == "category")">Category</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Price Range -->
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-dollar-sign"></i></span>
+                        <input type="number" step="0.01" name="minPrice" value="@minPrice" class="form-control" placeholder="Min $" />
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-dollar-sign"></i></span>
+                        <input type="number" step="0.01" name="maxPrice" value="@maxPrice" class="form-control" placeholder="Max $" />
+                    </div>
+                </div>
+
+                <!-- Date Range -->
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                        <input type="date" name="startDate" value="@startDate" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                        <input type="date" name="endDate" value="@endDate" class="form-control" />
+                    </div>
+                </div>
+
+                <!-- Checkboxes -->
+                <div class="col-md-6 col-lg-2">
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="activeOnly" value="true" id="activeOnly" @(activeOnly ? "checked" : "")>
+                        <label class="form-check-label fw-semibold" for="activeOnly">Active Only</label>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-2">
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="discountedOnly" value="true" id="discountedOnly" @(discountedOnly ? "checked" : "")>
+                        <label class="form-check-label fw-semibold" for="discountedOnly">With Discount</label>
+                    </div>
+                </div>
+
+                <!-- Search Button -->
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary btn-lg px-5" style="background: var(--primary-gradient); border: none; border-radius: 14px;">
+                        <i class="fa-solid fa-search me-2"></i>Search Packages
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- View Toggle & Results Count -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h5 class="fw-bold mb-0">
+                <i class="fa-solid fa-list me-2" style="color: #667eea;"></i>
+                Found <span style="color: #667eea;">@Model.Count()</span> packages
+            </h5>
+        </div>
+        <div class="view-toggle btn-group">
+            <button type="button" class="btn btn-outline-primary active" id="gridViewBtn" onclick="showGridView()">
+                <i class="fa-solid fa-th-large me-1"></i>Cards
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="tableViewBtn" onclick="showTableView()">
+                <i class="fa-solid fa-table me-1"></i>Table
+            </button>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <i class="fa-solid fa-box-open"></i>
+            <h3 class="fw-bold mb-2">No Packages Found</h3>
+            <p class="text-muted mb-4">Try adjusting your search filters or add a new package.</p>
+            <a asp-action="Create" class="btn-add-new">
+                <i class="fa-solid fa-plus me-2"></i>Add Your First Package
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- Grid View -->
+        <div id="gridView" class="row g-4">
+            @foreach (var pkg in Model)
+            {
+                var activeDiscount = ViewData[$"ActiveDiscount_{pkg.Id}"] as flyservice.Models.Discount;
+                var waitingCount = pkg.WaitingList?.Count(w => w.IsActive) ?? 0;
+
+                <div class="col-md-6 col-xl-4">
+                    <div class="package-card">
+                        
+                        <!-- Image -->
+                        <div class="package-image">
+                            @if (!string.IsNullOrEmpty(pkg.ImagePath))
+                            {
+                                <img src="@pkg.ImagePath" alt="@pkg.Destination" />
+                            }
+                            else
+                            {
+                                <div class="d-flex align-items-center justify-content-center bg-light h-100">
+                                    <i class="fa-solid fa-image fa-4x text-muted"></i>
+                                </div>
+                            }
+                            <div class="overlay"></div>
+
+                            <!-- Badges -->
+                            <div class="package-badges">
+                                @if (activeDiscount != null)
+                                {
+                                    <span class="badge-pill badge-discount">
+                                        <i class="fa-solid fa-fire me-1"></i>SALE
+                                    </span>
+                                }
+                                @if (!pkg.IsActive)
+                                {
+                                    <span class="badge-pill badge-inactive">
+                                        <i class="fa-solid fa-pause me-1"></i>Inactive
+                                    </span>
+                                }
+                                <span class="badge-pill badge-type">@pkg.Type</span>
+                                <span class="badge-pill badge-rooms">
+                                    <i class="fa-solid fa-bed me-1"></i>@pkg.AvailableRooms
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="package-content">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h5 class="package-title mb-1">@pkg.Destination</h5>
+                                    <div class="package-country">
+                                        <i class="fa-solid fa-location-dot me-1"></i>@pkg.Country
+                                    </div>
+                                </div>
+                                @if (waitingCount > 0)
+                                {
+                                    <span class="waiting-badge">
+                                        <i class="fa-solid fa-clock me-1"></i>@waitingCount waiting
+                                    </span>
+                                }
+                            </div>
+
+                            <!-- Price -->
+                            <div class="mb-3">
+                                @if (activeDiscount != null)
+                                {
+                                    <span class="package-price">$@activeDiscount.NewPrice.ToString("N0")</span>
+                                    <span class="package-price-old ms-2">$@pkg.Price.ToString("N0")</span>
+                                }
+                                else
+                                {
+                                    <span class="package-price">$@pkg.Price.ToString("N0")</span>
+                                }
+                            </div>
+
+                            <!-- Dates -->
+                            <div class="package-dates">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <small class="text-muted d-block">Start Date</small>
+                                        <strong>@pkg.StartDate.ToString("MMM dd, yyyy")</strong>
+                                    </div>
+                                    <i class="fa-solid fa-plane text-muted"></i>
+                                    <div class="text-end">
+                                        <small class="text-muted d-block">End Date</small>
+                                        <strong>@pkg.EndDate.ToString("MMM dd, yyyy")</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="d-grid gap-2">
+                                <a asp-action="Edit" asp-route-id="@pkg.Id" class="btn btn-action btn-edit">
+                                    <i class="fa-solid fa-edit me-2"></i>Edit Package
+                                </a>
+                                <div class="d-flex gap-2">
+                                    <a asp-action="ChangePrice" asp-route-id="@pkg.Id" class="btn btn-action btn-price flex-grow-1">
+                                        <i class="fa-solid fa-dollar-sign me-2"></i>Update Price
+                                    </a>
+                                    <a asp-controller="Discount" asp-action="Make" asp-route-id="@pkg.Id" class="btn btn-action btn-discount flex-grow-1">
+                                        <i class="fa-solid fa-tag me-2"></i>Set Discount
+                                    </a>
+                                </div>
+                                <button type="button" class="btn btn-action btn-delete" data-bs-toggle="modal" data-bs-target="#deleteModal-@pkg.Id">
+                                    <i class="fa-solid fa-trash me-2"></i>Delete Package
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Table View -->
+        <div id="tableView" class="d-none">
+            <div class="table-modern">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Package</th>
+                            <th>Price</th>
+                            <th>Dates</th>
+                            <th>Rooms</th>
+                            <th>Waiting</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pkg in Model)
+                        {
+                            var activeDiscount = ViewData[$"ActiveDiscount_{pkg.Id}"] as flyservice.Models.Discount;
+                            var waitingCount = pkg.WaitingList?.Count(w => w.IsActive) ?? 0;
+
+                            <tr>
+                                <td><strong>#@pkg.Id</strong></td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        @if (!string.IsNullOrEmpty(pkg.ImagePath))
+                                        {
+                                            <img src="@pkg.ImagePath" alt="" style="width: 50px; height: 50px; object-fit: cover; border-radius: 10px;" />
+                                        }
+                                        <div>
+                                            <div class="fw-bold">@pkg.Destination</div>
+                                            <small class="text-muted">@pkg.Country • @pkg.Type</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (activeDiscount != null)
+                                    {
+                                        <div class="fw-bold text-success">$@activeDiscount.NewPrice.ToString("N0")</div>
+                                        <small class="text-muted text-decoration-line-through">$@pkg.Price.ToString("N0")</small>
+                                    }
+                                    else
+                                    {
+                                        <div class="fw-bold">$@pkg.Price.ToString("N0")</div>
+                                    }
+                                </td>
+                                <td>
+                                    <small>@pkg.StartDate.ToString("MMM dd") - @pkg.EndDate.ToString("MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@pkg.AvailableRooms rooms</span>
+                                </td>
+                                <td>
+                                    @if (waitingCount > 0)
+                                    {
+                                        <span class="waiting-badge">@waitingCount</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (pkg.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <a asp-action="Edit" asp-route-id="@pkg.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fa-solid fa-edit"></i>
+                                        </a>
+                                        <a asp-action="ChangePrice" asp-route-id="@pkg.Id" class="btn btn-sm btn-outline-success" title="Price">
+                                            <i class="fa-solid fa-dollar-sign"></i>
+                                        </a>
+                                        <a asp-controller="Discount" asp-action="Make" asp-route-id="@pkg.Id" class="btn btn-sm btn-outline-warning" title="Discount">
+                                            <i class="fa-solid fa-tag"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@pkg.Id" title="Delete">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Delete Modals (Shared for both Grid and Table views) -->
+        @foreach (var pkg in Model)
+        {
+            <div class="modal fade" id="deleteModal-@pkg.Id" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title fw-bold">
+                                <i class="fa-solid fa-exclamation-triangle me-2"></i>Delete Package
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="fs-5 mb-3">Are you sure you want to delete this package?</p>
+                            <div class="d-flex align-items-center gap-3 p-3 rounded" style="background: #f8f9fa;">
+                                @if (!string.IsNullOrEmpty(pkg.ImagePath))
+                                {
+                                    <img src="@pkg.ImagePath" alt="" style="width: 60px; height: 60px; object-fit: cover; border-radius: 12px;" />
+                                }
+                                <div>
+                                    <h6 class="fw-bold mb-0">@pkg.Destination</h6>
+                                    <small class="text-muted">@pkg.Country</small>
+                                </div>
+                            </div>
+                            <div class="alert alert-warning mt-3 mb-0">
+                                <i class="fa-solid fa-info-circle me-2"></i>
+                                This action cannot be undone. All related data will be permanently deleted.
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <form asp-action="Delete" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@pkg.Id" />
+                                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-danger px-4">
+                                    <i class="fa-solid fa-trash me-2"></i>Delete Package
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<script>
+    function showGridView() {
+        document.getElementById('gridView').classList.remove('d-none');
+        document.getElementById('tableView').classList.add('d-none');
+        document.getElementById('gridViewBtn').classList.add('active');
+        document.getElementById('tableViewBtn').classList.remove('active');
+        localStorage.setItem('packageView', 'grid');
+    }
+
+    function showTableView() {
+        document.getElementById('gridView').classList.add('d-none');
+        document.getElementById('tableView').classList.remove('d-none');
+        document.getElementById('gridViewBtn').classList.remove('active');
+        document.getElementById('tableViewBtn').classList.add('active');
+        localStorage.setItem('packageView', 'table');
+    }
+
+    // Remember view preference
+    document.addEventListener('DOMContentLoaded', function() {
+        const savedView = localStorage.getItem('packageView');
+        if (savedView === 'table') {
+            showTableView();
+        }
+    });
+</script>

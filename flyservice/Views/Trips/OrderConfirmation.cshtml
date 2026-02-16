@@ -1,0 +1,688 @@
+﻿@model flyservice.Models.Order
+
+@{
+    ViewData["Title"] = "Payment Confirmation";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    :root {
+        --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        --purple-gradient: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        --orange-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        --pink-gradient: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #bbf7d0 100%);
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    /* Success Animation */
+    @@keyframes successPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+
+    @@keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-20px); }
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes confetti {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(500px) rotate(720deg); opacity: 0; }
+    }
+
+    /* Hero Success Section */
+    .success-hero {
+        background: var(--success-gradient);
+        border-radius: 30px;
+        padding: 4rem 3rem;
+        color: white;
+        box-shadow: 0 30px 100px rgba(16, 185, 129, 0.4);
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 3rem;
+        animation: fadeInUp 0.8s ease-out;
+    }
+
+    .success-hero::before {
+        content: '';
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 400px;
+        height: 400px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 50%;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    .success-hero::after {
+        content: '';
+        position: absolute;
+        bottom: -80px;
+        left: -80px;
+        width: 300px;
+        height: 300px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+        animation: float 8s ease-in-out infinite reverse;
+    }
+
+    .success-icon {
+        width: 120px;
+        height: 120px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 4rem;
+        margin: 0 auto 2rem;
+        animation: successPulse 2s ease-in-out infinite;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        backdrop-filter: blur(10px);
+    }
+
+    .success-hero h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        text-align: center;
+        margin-bottom: 1rem;
+        text-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .success-hero p {
+        font-size: 1.3rem;
+        text-align: center;
+        opacity: 0.95;
+    }
+
+    /* Order Info Card */
+    .order-info-card {
+        background: white;
+        border-radius: 24px;
+        padding: 2.5rem;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+        animation: fadeInUp 1s ease-out 0.2s both;
+        border: 2px solid rgba(16, 185, 129, 0.1);
+    }
+
+    .order-info-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1.5rem;
+        border-bottom: 2px solid #f1f5f9;
+        margin-bottom: 2rem;
+    }
+
+    .order-id {
+        font-size: 1.5rem;
+        font-weight: 800;
+        background: var(--success-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .order-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: var(--success-gradient);
+        color: white;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+    }
+
+    .order-details-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .detail-item {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .detail-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .detail-item-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        color: white;
+        margin: 0 auto 1rem;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+
+    .detail-item-label {
+        font-size: 0.85rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .detail-item-value {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #1e293b;
+    }
+
+    /* Package Cards */
+    .packages-section {
+        margin-bottom: 2rem;
+    }
+
+    .section-title {
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: #1e293b;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .section-title i {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: white;
+    }
+
+    .package-card {
+        background: white;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 15px 50px rgba(0,0,0,0.08);
+        margin-bottom: 1.5rem;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border: 2px solid transparent;
+        animation: fadeInUp 1s ease-out both;
+    }
+
+    .package-card:nth-child(1) { animation-delay: 0.3s; }
+    .package-card:nth-child(2) { animation-delay: 0.4s; }
+    .package-card:nth-child(3) { animation-delay: 0.5s; }
+
+    .package-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 25px 70px rgba(0,0,0,0.15);
+        border-color: #10b981;
+    }
+
+    .package-header {
+        background: var(--purple-gradient);
+        color: white;
+        padding: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .package-header::before {
+        content: '';
+        position: absolute;
+        top: -50px;
+        right: -50px;
+        width: 200px;
+        height: 200px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+    }
+
+    .package-title {
+        font-size: 1.8rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .package-country {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        position: relative;
+        z-index: 1;
+    }
+
+    .package-content {
+        padding: 2rem;
+    }
+
+    .package-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .package-info-item {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-radius: 12px;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .package-info-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        color: white;
+    }
+
+    .package-info-content {
+        flex: 1;
+    }
+
+    .package-info-label {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .package-info-value {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .package-price-section {
+        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 2px solid #10b981;
+    }
+
+    .package-price-label {
+        font-size: 0.9rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 0.5rem;
+    }
+
+    .package-price-value {
+        font-size: 2rem;
+        font-weight: 800;
+        background: var(--success-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    /* Total Amount Card */
+    .total-card {
+        background: var(--success-gradient);
+        border-radius: 24px;
+        padding: 2.5rem;
+        color: white;
+        box-shadow: 0 20px 60px rgba(16, 185, 129, 0.4);
+        margin-bottom: 2rem;
+        animation: fadeInUp 1s ease-out 0.6s both;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .total-card::before {
+        content: '';
+        position: absolute;
+        top: -50px;
+        right: -50px;
+        width: 200px;
+        height: 200px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+    }
+
+    .total-label {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .total-amount {
+        font-size: 3.5rem;
+        font-weight: 800;
+        text-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        animation: fadeInUp 1s ease-out 0.8s both;
+    }
+
+    .btn-action {
+        flex: 1;
+        min-width: 200px;
+        padding: 1.2rem 2rem;
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        border: none;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+
+    .btn-primary-action {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    .btn-primary-action:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(59, 130, 246, 0.4);
+        color: white;
+    }
+
+    .btn-secondary-action {
+        background: white;
+        color: #3b82f6;
+        border: 2px solid #3b82f6;
+    }
+
+    .btn-secondary-action:hover {
+        background: #3b82f6;
+        color: white;
+        transform: translateY(-3px);
+    }
+
+    .btn-success-action {
+        background: var(--success-gradient);
+        color: white;
+    }
+
+    .btn-success-action:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(16, 185, 129, 0.4);
+        color: white;
+    }
+
+    /* Confetti Animation */
+    .confetti {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        background: var(--success-gradient);
+        position: absolute;
+        animation: confetti 3s ease-out forwards;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .success-hero {
+            padding: 2.5rem 1.5rem;
+        }
+
+        .success-hero h1 {
+            font-size: 2rem;
+        }
+
+        .success-icon {
+            width: 100px;
+            height: 100px;
+            font-size: 3rem;
+        }
+
+        .total-amount {
+            font-size: 2.5rem;
+        }
+
+        .btn-action {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="container-fluid px-4 py-5">
+
+    <!-- Success Hero Section -->
+    <div class="success-hero">
+        <div class="success-icon">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h1>🎉 Payment Successful!</h1>
+        <p>Your order has been confirmed and payment has been processed</p>
+    </div>
+
+    <!-- Order Info Card -->
+    <div class="order-info-card">
+        <div class="order-info-header">
+            <div>
+                <div class="order-id">Order #@Model.Id</div>
+                <div class="text-muted small mt-1">Placed on @Model.OrderDate.ToString("MMMM dd, yyyy 'at' HH:mm")</div>
+            </div>
+            <div class="order-status">
+                <i class="fa-solid fa-check-circle"></i>
+                <span>Paid</span>
+            </div>
+        </div>
+
+        <div class="order-details-grid">
+            <div class="detail-item">
+                <div class="detail-item-icon" style="background: var(--primary-gradient);">
+                    <i class="fa-solid fa-box"></i>
+                </div>
+                <div class="detail-item-label">Order Items</div>
+                <div class="detail-item-value">@Model.OrderItems.Count</div>
+            </div>
+
+            <div class="detail-item">
+                <div class="detail-item-icon" style="background: var(--purple-gradient);">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <div class="detail-item-label">Order Date</div>
+                <div class="detail-item-value">@Model.OrderDate.ToString("MMM dd")</div>
+            </div>
+
+            @if (Model.PaymentDate.HasValue)
+            {
+                <div class="detail-item">
+                    <div class="detail-item-icon" style="background: var(--orange-gradient);">
+                        <i class="fa-solid fa-credit-card"></i>
+                    </div>
+                    <div class="detail-item-label">Payment Date</div>
+                    <div class="detail-item-value">@Model.PaymentDate.Value.ToString("MMM dd")</div>
+                </div>
+            }
+
+            <div class="detail-item">
+                <div class="detail-item-icon" style="background: var(--success-gradient);">
+                    <i class="fa-solid fa-shekel-sign"></i>
+                </div>
+                <div class="detail-item-label">Total Amount</div>
+                <div class="detail-item-value">@Model.TotalAmount.ToString("N0")₪</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Packages Section -->
+    <div class="packages-section">
+        <h3 class="section-title">
+            <i style="background: var(--purple-gradient);"><i class="fa-solid fa-suitcase-rolling"></i></i>
+            <span>Your Travel Packages</span>
+        </h3>
+
+        @foreach (var item in Model.OrderItems)
+        {
+            <div class="package-card">
+                <div class="package-header">
+                    <div class="package-title">
+                        <i class="fa-solid fa-plane-departure me-2"></i>@item.TravelPackage?.Destination
+                    </div>
+                    <div class="package-country">
+                        <i class="fa-solid fa-location-dot me-2"></i>@item.TravelPackage?.Country
+                    </div>
+                </div>
+
+                <div class="package-content">
+                    <div class="package-info-grid">
+                        <div class="package-info-item">
+                            <div class="package-info-icon" style="background: var(--primary-gradient);">
+                                <i class="fa-solid fa-bed"></i>
+                            </div>
+                            <div class="package-info-content">
+                                <div class="package-info-label">Rooms</div>
+                                <div class="package-info-value">@item.NumberOfRooms</div>
+                            </div>
+                        </div>
+
+                        @if (item.TravelPackage?.StartDate != null)
+                        {
+                            <div class="package-info-item">
+                                <div class="package-info-icon" style="background: var(--orange-gradient);">
+                                    <i class="fa-solid fa-calendar"></i>
+                                </div>
+                                <div class="package-info-content">
+                                    <div class="package-info-label">Start Date</div>
+                                    <div class="package-info-value">@item.TravelPackage.StartDate.ToString("MMM dd")</div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (item.TravelPackage?.EndDate != null)
+                        {
+                            <div class="package-info-item">
+                                <div class="package-info-icon" style="background: var(--pink-gradient);">
+                                    <i class="fa-solid fa-calendar-check"></i>
+                                </div>
+                                <div class="package-info-content">
+                                    <div class="package-info-label">End Date</div>
+                                    <div class="package-info-value">@item.TravelPackage.EndDate.ToString("MMM dd")</div>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="package-info-item">
+                            <div class="package-info-icon" style="background: var(--success-gradient);">
+                                <i class="fa-solid fa-shekel-sign"></i>
+                            </div>
+                            <div class="package-info-content">
+                                <div class="package-info-label">Price</div>
+                                <div class="package-info-value">@item.Price.ToString("N0")₪</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="package-price-section">
+                        <div class="package-price-label">Total for this package</div>
+                        <div class="package-price-value">@((item.Price * item.NumberOfRooms).ToString("N0"))₪</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Total Amount Card -->
+    <div class="total-card">
+        <div class="total-label">Total Amount Paid</div>
+        <div class="total-amount">@Model.TotalAmount.ToString("N0")₪</div>
+        <div class="mt-3 opacity-90">
+            <i class="fa-solid fa-envelope me-2"></i>
+            A confirmation email has been sent to your email address
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+        <a asp-action="MyTrips" class="btn btn-action btn-primary-action">
+            <i class="fa-solid fa-suitcase-rolling"></i>
+            <span>View My Trips</span>
+        </a>
+        <a asp-action="Shop" class="btn btn-action btn-secondary-action">
+            <i class="fa-solid fa-store"></i>
+            <span>Continue Shopping</span>
+        </a>
+        <a asp-action="Index" asp-controller="Home" class="btn btn-action btn-success-action">
+            <i class="fa-solid fa-home"></i>
+            <span>Go to Home</span>
+        </a>
+    </div>
+
+</div>
+
+<script>
+    // Confetti animation on load
+    document.addEventListener('DOMContentLoaded', function() {
+        createConfetti();
+    });
+
+    function createConfetti() {
+        const colors = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899'];
+        const container = document.body;
+
+        for (let i = 0; i < 50; i++) {
+            setTimeout(() => {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.top = '-10px';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = (Math.random() * 10 + 5) + 'px';
+                confetti.style.height = confetti.style.width;
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                container.appendChild(confetti);
+
+                setTimeout(() => {
+                    confetti.remove();
+                }, 4000);
+            }, i * 50);
+        }
+    }
+</script>

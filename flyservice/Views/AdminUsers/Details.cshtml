@@ -1,0 +1,553 @@
+@model flyservice.Models.User
+@using System.Linq
+
+@{
+    ViewData["Title"] = "User Details";
+    
+    // Calculate statistics
+    var totalOrders = Model.Orders?.Count() ?? 0;
+    var totalBookings = Model.Bookings?.Count() ?? 0;
+    var totalSpent = Model.Orders?.Where(o => o.IsPaid).Sum(o => o.TotalAmount) ?? 0;
+    var cancelledItems = Model.Orders?
+        .SelectMany(o => o.OrderItems ?? new List<flyservice.Models.OrderItem>())
+        .Where(oi => oi.IsCancelled)
+        .Count() ?? 0;
+    var activeBookings = Model.Orders?
+        .SelectMany(o => o.OrderItems ?? new List<flyservice.Models.OrderItem>())
+        .Where(oi => !oi.IsCancelled && oi.TravelPackage != null && oi.TravelPackage.EndDate > DateTime.Now)
+        .Count() ?? 0;
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+<style>
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .page-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .hero-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        color: white;
+        box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3);
+        margin-bottom: 2rem;
+    }
+
+    .user-avatar {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        font-weight: 800;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        margin-bottom: 1rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border-left: 4px solid;
+        height: 100%;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .stat-card.primary { border-left-color: #667eea; }
+    .stat-card.success { border-left-color: #10b981; }
+    .stat-card.warning { border-left-color: #f59e0b; }
+    .stat-card.danger { border-left-color: #ef4444; }
+    .stat-card.info { border-left-color: #3b82f6; }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .stat-card.primary .stat-icon { background: rgba(102, 126, 234, 0.1); color: #667eea; }
+    .stat-card.success .stat-icon { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .stat-card.warning .stat-icon { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+    .stat-card.danger .stat-icon { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .stat-card.info .stat-icon { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+
+    .info-card {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        margin-bottom: 2rem;
+    }
+
+    .info-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .info-item:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #6b7280;
+        min-width: 180px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .info-value {
+        color: #1f2937;
+        font-weight: 500;
+    }
+
+    .badge-modern {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .package-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+        border-left: 4px solid #667eea;
+    }
+
+    .package-card:hover {
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        transform: translateX(5px);
+    }
+
+    .package-card.cancelled {
+        border-left-color: #ef4444;
+        opacity: 0.8;
+        background: #fef2f2;
+    }
+
+    .package-card.completed {
+        border-left-color: #10b981;
+        opacity: 0.9;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title i {
+        color: #667eea;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #9ca3af;
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .btn-modern {
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 0.75rem 1.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .btn-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+</style>
+
+<div class="page-container">
+    <!-- Hero Header -->
+    <div class="hero-header">
+        <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-4">
+            <div class="d-flex align-items-center gap-4">
+                <div class="user-avatar">
+                    @((Model.Username?.Length ?? 0) > 0 ? char.ToUpper(Model.Username[0]).ToString() : "U")
+                </div>
+                <div>
+                    <h1 class="mb-2 fw-bold" style="font-size: 2rem;">@Model.Username</h1>
+                    <p class="mb-0 opacity-90">
+                        <i class="fas fa-envelope me-2"></i>@Model.Email
+                    </p>
+                    <p class="mb-0 opacity-75" style="font-size: 0.9rem;">
+                        <i class="fas fa-calendar me-2"></i>Member since @Model.CreatedAt.ToString("MMMM dd, yyyy")
+                    </p>
+                </div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-light btn-modern" href="@Url.Action("Index", "AdminUsers")">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Users
+                </a>
+                <button type="button" class="btn btn-danger btn-modern" data-bs-toggle="modal" data-bs-target="#deleteUserModal">
+                    <i class="fas fa-trash me-2"></i>Delete User
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card primary">
+                <div class="stat-icon">
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+                <div class="h4 mb-1 fw-bold">@totalOrders</div>
+                <div class="text-muted small">Total Orders</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="fas fa-plane"></i>
+                </div>
+                <div class="h4 mb-1 fw-bold">@activeBookings</div>
+                <div class="text-muted small">Active Bookings</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card danger">
+                <div class="stat-icon">
+                    <i class="fas fa-times-circle"></i>
+                </div>
+                <div class="h4 mb-1 fw-bold">@cancelledItems</div>
+                <div class="text-muted small">Cancelled Trips</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card info">
+                <div class="stat-icon">
+                    <i class="fas fa-shekel-sign"></i>
+                </div>
+                <div class="h4 mb-1 fw-bold">@totalSpent.ToString("N2")₪</div>
+                <div class="text-muted small">Total Spent</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: User Info -->
+        <div class="col-lg-4 mb-4">
+            <div class="info-card">
+                <h3 class="section-title">
+                    <i class="fas fa-user-circle"></i>
+                    User Information
+                </h3>
+                <div class="info-item">
+                    <div class="info-label">
+                        <i class="fas fa-id-card"></i>
+                        User ID
+                    </div>
+                    <div class="info-value">#@Model.Id</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">
+                        <i class="fas fa-user"></i>
+                        Username
+                    </div>
+                    <div class="info-value">@Model.Username</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">
+                        <i class="fas fa-envelope"></i>
+                        Email
+                    </div>
+                    <div class="info-value">@Model.Email</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">
+                        <i class="fas fa-toggle-on"></i>
+                        Status
+                    </div>
+                    <div class="info-value">
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge-modern bg-success text-white">
+                                <i class="fas fa-check-circle me-1"></i>Active
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge-modern bg-danger text-white">
+                                <i class="fas fa-ban me-1"></i>Blocked
+                            </span>
+                        }
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">
+                        <i class="fas fa-calendar-plus"></i>
+                        Created
+                    </div>
+                    <div class="info-value">@Model.CreatedAt.ToString("MMMM dd, yyyy HH:mm")</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">
+                        <i class="fas fa-bookmark"></i>
+                        Max Bookings
+                    </div>
+                    <div class="info-value">@Model.MaxActiveBookings</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Bookings & Orders -->
+        <div class="col-lg-8">
+            <!-- Active Packages -->
+            <div class="info-card mb-4">
+                <h3 class="section-title">
+                    <i class="fas fa-plane-departure"></i>
+                    Active Packages
+                </h3>
+                @{
+                    var activePackages = Model.Orders?
+                        .SelectMany(o => o.OrderItems ?? new List<flyservice.Models.OrderItem>())
+                        .Where(oi => !oi.IsCancelled && oi.TravelPackage != null && oi.TravelPackage.EndDate > DateTime.Now)
+                        .OrderByDescending(oi => oi.TravelPackage.StartDate)
+                        .ToList() ?? new List<flyservice.Models.OrderItem>();
+                }
+                @if (activePackages.Any())
+                {
+                    @foreach (var item in activePackages)
+                    {
+                        <div class="package-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h5 class="mb-1 fw-bold">
+                                        <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                                        @item.TravelPackage?.Destination
+                                    </h5>
+                                    <p class="text-muted mb-0 small">
+                                        <i class="fas fa-globe me-1"></i>@item.TravelPackage?.Country
+                                    </p>
+                                </div>
+                                <span class="badge-modern bg-success text-white">
+                                    <i class="fas fa-check me-1"></i>Active
+                                </span>
+                            </div>
+                            <div class="row g-3 mt-2">
+                                <div class="col-md-4">
+                                    <small class="text-muted d-block">Departure</small>
+                                    <strong>@item.TravelPackage?.StartDate.ToString("MMM dd, yyyy")</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted d-block">Return</small>
+                                    <strong>@item.TravelPackage?.EndDate.ToString("MMM dd, yyyy")</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted d-block">Details</small>
+                                    <strong>@item.NumberOfRooms room(s) • @item.NumberOfPeople person(s)</strong>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p class="mb-0">No active packages</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Cancelled Bookings -->
+            <div class="info-card mb-4">
+                <h3 class="section-title">
+                    <i class="fas fa-times-circle"></i>
+                    Cancelled Bookings
+                </h3>
+                @{
+                    var cancelledBookings = Model.Orders?
+                        .SelectMany(o => o.OrderItems ?? new List<flyservice.Models.OrderItem>())
+                        .Where(oi => oi.IsCancelled && oi.TravelPackage != null)
+                        .OrderByDescending(oi => oi.CancelledAt)
+                        .ToList() ?? new List<flyservice.Models.OrderItem>();
+                }
+                @if (cancelledBookings.Any())
+                {
+                    @foreach (var item in cancelledBookings)
+                    {
+                        <div class="package-card cancelled">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h5 class="mb-1 fw-bold">
+                                        <i class="fas fa-map-marker-alt text-danger me-2"></i>
+                                        @item.TravelPackage?.Destination
+                                    </h5>
+                                    <p class="text-muted mb-0 small">
+                                        <i class="fas fa-globe me-1"></i>@item.TravelPackage?.Country
+                                    </p>
+                                </div>
+                                <span class="badge-modern bg-danger text-white">
+                                    <i class="fas fa-times me-1"></i>Cancelled
+                                </span>
+                            </div>
+                            <div class="row g-3 mt-2">
+                                <div class="col-md-4">
+                                    <small class="text-muted d-block">Original Departure</small>
+                                    <strong>@item.TravelPackage?.StartDate.ToString("MMM dd, yyyy")</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted d-block">Cancelled On</small>
+                                    <strong>@(item.CancelledAt?.ToString("MMM dd, yyyy HH:mm") ?? "N/A")</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted d-block">Details</small>
+                                    <strong>@item.NumberOfRooms room(s) • @item.NumberOfPeople person(s)</strong>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle"></i>
+                        <p class="mb-0">No cancelled bookings</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Orders History -->
+            <div class="info-card">
+                <h3 class="section-title">
+                    <i class="fas fa-receipt"></i>
+                    Orders History
+                </h3>
+                @if (Model.Orders != null && Model.Orders.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead style="background: #f8f9fa;">
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Date</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Payment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var order in Model.Orders.OrderByDescending(x => x.OrderDate))
+                                {
+                                    <tr>
+                                        <td class="fw-bold">#@order.Id</td>
+                                        <td>@order.OrderDate.ToString("MMM dd, yyyy HH:mm")</td>
+                                        <td class="fw-bold">@order.TotalAmount.ToString("N2")₪</td>
+                                        <td>
+                                            @if (order.IsPaid)
+                                            {
+                                                <span class="badge-modern bg-success text-white">
+                                                    <i class="fas fa-check me-1"></i>Paid
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge-modern bg-warning text-white">
+                                                    <i class="fas fa-clock me-1"></i>Pending
+                                                </span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (order.PaymentDate.HasValue)
+                                            {
+                                                <small>@order.PaymentDate.Value.ToString("MMM dd, yyyy")</small>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p class="mb-0">No orders found</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 18px; overflow: hidden;">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-triangle-exclamation me-2"></i>Delete User
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-2">You are about to permanently delete this user:</p>
+                <div class="info-card p-3" style="background: #f8f9fa;">
+                    <div class="fw-bold">@Model.Username</div>
+                    <div class="text-muted">@Model.Email</div>
+                </div>
+                <div class="alert alert-warning mt-3 mb-0">
+                    <strong>Warning:</strong> This will also delete the user's bookings/orders/cart/waiting-list records (if exist).
+                </div>
+            </div>
+            <div class="modal-footer p-3">
+                <button type="button" class="btn btn-outline-secondary btn-modern" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="/AdminUsers/Delete/@Model.Id" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger btn-modern">
+                        <i class="fas fa-trash me-2"></i>Confirm Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

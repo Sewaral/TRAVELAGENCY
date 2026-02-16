@@ -1,0 +1,819 @@
+@model IEnumerable<flyservice.Models.TravelPackage>
+@using flyservice.Models
+@using System
+
+@{
+    ViewData["Title"] = "Shop";
+
+    string search = ViewBag.Search as string ?? "";
+    string country = ViewBag.Country as string ?? "";
+    string type = ViewBag.Type as string ?? "";
+    string minPrice = ViewBag.MinPrice?.ToString() ?? "";
+    string maxPrice = ViewBag.MaxPrice?.ToString() ?? "";
+    string startDate = ViewBag.StartDate as string ?? "";
+    string endDate = ViewBag.EndDate as string ?? "";
+    bool discountedOnly = ViewBag.DiscountedOnly == true;
+    string sortOrder = ViewBag.SortOrder as string ?? "date_asc";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --info-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --dark-gradient: linear-gradient(135deg, #232526 0%, #414345 100%);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f0f4ff 0%, #e8f4f8 100%);
+        min-height: 100vh;
+    }
+
+    /* Hero Section */
+    .shop-hero {
+        background: var(--primary-gradient);
+        border-radius: 30px;
+        padding: 3rem;
+        color: white;
+        box-shadow: 0 25px 80px rgba(79, 172, 254, 0.4);
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .shop-hero::before {
+        content: '';
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 350px;
+        height: 350px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 50%;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    .shop-hero::after {
+        content: '';
+        position: absolute;
+        bottom: -80px;
+        left: -80px;
+        width: 250px;
+        height: 250px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+        animation: float 8s ease-in-out infinite reverse;
+    }
+
+    @@keyframes float {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-30px) rotate(10deg); }
+    }
+
+    .shop-hero h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        text-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    /* Filter Section */
+    .filter-section {
+        background: white;
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 15px 50px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+        border: 1px solid rgba(79, 172, 254, 0.1);
+    }
+
+    .filter-input .input-group-text {
+        background: linear-gradient(135deg, #e8f4ff 0%, #dbeeff 100%);
+        border: 2px solid #dbeeff;
+        color: #4facfe;
+        border-radius: 14px 0 0 14px;
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+    }
+
+    .filter-input .form-control,
+    .filter-input .form-select {
+        border: 2px solid #dbeeff;
+        border-left: none;
+        background: #f8fbff;
+        border-radius: 0 14px 14px 0;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .filter-input .form-control:focus,
+    .filter-input .form-select:focus {
+        background: white;
+        border-color: #4facfe;
+        box-shadow: 0 0 0 4px rgba(79, 172, 254, 0.15);
+    }
+
+    /* Quick Links */
+    .quick-link {
+        background: white;
+        border-radius: 16px;
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: #1a1a2e;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+
+    .quick-link:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+        border-color: #4facfe;
+        color: #4facfe;
+    }
+
+    .quick-link i {
+        font-size: 1.5rem;
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+
+    /* Package Cards */
+    .package-card {
+        background: white;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 15px 50px rgba(0,0,0,0.08);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        border: none;
+        height: 100%;
+    }
+
+    .package-card:hover {
+        transform: translateY(-12px) scale(1.02);
+        box-shadow: 0 35px 70px rgba(79, 172, 254, 0.25);
+    }
+
+    .package-image {
+        height: 220px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .package-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+    .package-card:hover .package-image img {
+        transform: scale(1.15);
+    }
+
+    .package-image .overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.6) 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .package-card:hover .package-image .overlay {
+        opacity: 1;
+    }
+
+    .package-badges {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        z-index: 2;
+    }
+
+    .badge-pill {
+        padding: 10px 18px;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 0.8rem;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .badge-deal {
+        background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+        color: white;
+        animation: pulse 2s infinite;
+    }
+
+    .badge-waiting {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        color: white;
+    }
+
+    .badge-type {
+        background: rgba(255,255,255,0.95);
+        color: #667eea;
+    }
+
+    .badge-rooms {
+        background: rgba(17, 153, 142, 0.95);
+        color: white;
+    }
+
+    @@keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+
+    .package-content {
+        padding: 1.75rem;
+    }
+
+    .package-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #1a1a2e;
+        margin-bottom: 0.5rem;
+    }
+
+    .package-country {
+        color: #4facfe;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+    .package-description {
+        color: #6c757d;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin: 1rem 0;
+    }
+
+    .package-price {
+        font-size: 2rem;
+        font-weight: 800;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .package-price-old {
+        font-size: 1.1rem;
+        color: #adb5bd;
+        text-decoration: line-through;
+    }
+
+    .package-info {
+        background: linear-gradient(135deg, #f8fbff 0%, #f0f7ff 100%);
+        border-radius: 16px;
+        padding: 1rem;
+        margin: 1rem 0;
+    }
+
+    .package-info-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0.5rem 0;
+        font-size: 0.9rem;
+        color: #4a5568;
+    }
+
+    .package-info-item i {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        color: white;
+    }
+
+    /* Action Buttons */
+    .btn-book {
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        border-radius: 14px;
+        padding: 1rem;
+        font-weight: 700;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);
+    }
+
+    .btn-book:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 35px rgba(79, 172, 254, 0.4);
+        color: white;
+    }
+
+    .btn-cart {
+        background: white;
+        color: #4facfe;
+        border: 2px solid #4facfe;
+        border-radius: 14px;
+        padding: 0.85rem;
+        font-weight: 700;
+        transition: all 0.3s ease;
+    }
+
+    .btn-cart:hover {
+        background: #4facfe;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-buy {
+        background: var(--success-gradient);
+        color: white;
+        border: none;
+        border-radius: 14px;
+        padding: 0.85rem;
+        font-weight: 700;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 25px rgba(17, 153, 142, 0.3);
+    }
+
+    .btn-buy:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 35px rgba(17, 153, 142, 0.4);
+        color: white;
+    }
+
+    /* Empty State */
+    .empty-state {
+        background: white;
+        border-radius: 30px;
+        padding: 5rem 2rem;
+        text-align: center;
+        box-shadow: 0 15px 50px rgba(0,0,0,0.06);
+    }
+
+    .empty-state i {
+        font-size: 6rem;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 2rem;
+    }
+
+    /* Results Count */
+    .results-count {
+        background: white;
+        border-radius: 16px;
+        padding: 1rem 1.5rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+        font-weight: 600;
+    }
+
+    .results-count span {
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-size: 1.3rem;
+        font-weight: 800;
+    }
+
+    /* Checkbox Styling */
+    .form-check-input:checked {
+        background-color: #4facfe;
+        border-color: #4facfe;
+    }
+
+    /* Notification Alerts */
+    .notification-alert-container {
+        animation: fadeInDown 0.5s ease-out;
+    }
+
+    .notification-alert {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        padding: 1.25rem 1.5rem;
+        font-weight: 600;
+        animation: slideInRight 0.5s ease-out;
+    }
+
+    .notification-alert.alert-danger {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        color: white;
+    }
+
+    .notification-alert.alert-info {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+    }
+
+    .notification-alert.alert-success {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        color: white;
+    }
+
+    .notification-alert .btn-close {
+        filter: brightness(0) invert(1);
+        opacity: 0.9;
+    }
+
+    .notification-alert .btn-close:hover {
+        opacity: 1;
+    }
+
+    @@keyframes fadeInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+</style>
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- Hero Section -->
+    <div class="shop-hero">
+        <div class="row align-items-center position-relative" style="z-index: 1;">
+            <div class="col-lg-7">
+                <h1 class="mb-3">
+                    <i class="fa-solid fa-plane-departure me-3"></i>Discover Your Dream Trip
+                </h1>
+                <p class="fs-5 opacity-90 mb-0">
+                    Explore our handpicked travel packages and create unforgettable memories
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3 mt-3 mt-lg-0">
+                    <div class="col-6 col-md-4">
+                        <a href="@Url.Action("MyTrips", "Trips")" class="quick-link">
+                            <i style="background: var(--info-gradient);"><i class="fa-solid fa-suitcase-rolling"></i></i>
+                            <div>
+                                <div class="fw-bold">My Trips</div>
+                                <small class="text-muted">View bookings</small>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <a href="@Url.Action("Cart", "Trips")" class="quick-link">
+                            <i style="background: var(--primary-gradient);"><i class="fa-solid fa-shopping-cart"></i></i>
+                            <div>
+                                <div class="fw-bold">Cart</div>
+                                <small class="text-muted">View cart</small>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <a href="@Url.Action("Index", "Feedback")" class="quick-link">
+                            <i style="background: var(--warning-gradient);"><i class="fa-solid fa-star"></i></i>
+                            <div>
+                                <div class="fw-bold">Reviews</div>
+                                <small class="text-muted">Rate us</small>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="fw-bold mb-0" style="color: #4facfe;">
+                <i class="fa-solid fa-sliders me-2"></i>Find Your Perfect Trip
+            </h5>
+            <a href="@Url.Action("Shop", "Trips")" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-refresh me-1"></i>Reset
+            </a>
+        </div>
+
+        <form method="get" action="@Url.Action("Shop", "Trips")">
+            <div class="row g-3">
+
+                <!-- Search -->
+                <div class="col-md-6 col-lg-4">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-search"></i></span>
+                        <input name="search" value="@search" class="form-control" placeholder="Search destination, country, keywords..." />
+                    </div>
+                </div>
+
+                <!-- Country -->
+                <div class="col-md-6 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-flag"></i></span>
+                        <input name="country" value="@country" class="form-control" placeholder="Country" />
+                    </div>
+                </div>
+
+                <!-- Category/Type -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-tags"></i></span>
+                        <select class="form-select" name="type">
+                            <option value="">All Categories</option>
+                            @foreach (var t in Enum.GetValues(typeof(PackageType)).Cast<PackageType>())
+                            {
+                                <option value="@t" selected="@(type == t.ToString())">@t</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Sort -->
+                <div class="col-md-6 col-lg-3">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-sort"></i></span>
+                        <select class="form-select" name="sortOrder">
+                            <option value="date_asc" selected="@(sortOrder == "date_asc")">Date ↑</option>
+                            <option value="date_desc" selected="@(sortOrder == "date_desc")">Date ↓</option>
+                            <option value="price_asc" selected="@(sortOrder == "price_asc")">Price ↑</option>
+                            <option value="price_desc" selected="@(sortOrder == "price_desc")">Price ↓</option>
+                            <option value="popular" selected="@(sortOrder == "popular")">Most Popular</option>
+                            <option value="category" selected="@(sortOrder == "category")">Category</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Price Range -->
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-shekel-sign"></i></span>
+                        <input type="number" step="0.01" name="minPrice" value="@minPrice" class="form-control" placeholder="Min ₪" />
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-shekel-sign"></i></span>
+                        <input type="number" step="0.01" name="maxPrice" value="@maxPrice" class="form-control" placeholder="Max ₪" />
+                    </div>
+                </div>
+
+                <!-- Date Range -->
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                        <input type="date" name="startDate" value="@startDate" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-lg-2">
+                    <div class="input-group filter-input">
+                        <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                        <input type="date" name="endDate" value="@endDate" class="form-control" />
+                    </div>
+                </div>
+
+                <!-- Deals Only -->
+                <div class="col-md-6 col-lg-2">
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="discountedOnly" value="true" id="discountedOnly" @(discountedOnly ? "checked" : "")>
+                        <label class="form-check-label fw-semibold" for="discountedOnly">
+                            <i class="fa-solid fa-fire text-danger me-1"></i>Deals Only
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Search Button -->
+                <div class="col-12">
+                    <button type="submit" class="btn btn-lg px-5" style="background: var(--primary-gradient); color: white; border: none; border-radius: 14px; font-weight: 700;">
+                        <i class="fa-solid fa-search me-2"></i>Search Packages
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Count -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="results-count">
+            <i class="fa-solid fa-box-open" style="color: #4facfe;"></i>
+            Found <span>@Model.Count()</span> amazing trips
+        </div>
+    </div>
+
+    <!-- Notifications Display -->
+    @if (TempData["Error"] != null || TempData["Info"] != null || TempData["Success"] != null)
+    {
+        <div class="notification-alert-container mb-4">
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show notification-alert" role="alert">
+                    <i class="fa-solid fa-circle-exclamation me-2"></i>
+                    <strong>Error:</strong> @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["Info"] != null)
+            {
+                <div class="alert alert-info alert-dismissible fade show notification-alert" role="alert">
+                    <i class="fa-solid fa-circle-info me-2"></i>
+                    <strong>Info:</strong> @TempData["Info"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show notification-alert" role="alert">
+                    <i class="fa-solid fa-circle-check me-2"></i>
+                    <strong>Success:</strong> @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <i class="fa-solid fa-plane-slash"></i>
+            <h3 class="fw-bold mb-2">No Trips Found</h3>
+            <p class="text-muted mb-4">Try adjusting your search filters to find your perfect trip.</p>
+            <a href="@Url.Action("Shop", "Trips")" class="btn btn-lg px-5" style="background: var(--primary-gradient); color: white; border: none; border-radius: 14px;">
+                <i class="fa-solid fa-refresh me-2"></i>View All Packages
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- Packages Grid -->
+        <div class="row g-4">
+            @foreach (var package in Model)
+            {
+                var userWaiting = ViewData[$"UserWaiting_{package.Id}"] as WaitingListEntry;
+                var discount = ViewData[$"ActiveDiscount_{package.Id}"] as Discount;
+
+                decimal finalPrice = package.Price;
+                int percentOff = 0;
+
+                if (discount != null)
+                {
+                    finalPrice = discount.NewPrice;
+                    if (discount.OriginalPrice > 0)
+                    {
+                        percentOff = (int)Math.Round(((discount.OriginalPrice - discount.NewPrice) / discount.OriginalPrice) * 100);
+                        if (percentOff < 0) percentOff = 0;
+                    }
+                }
+
+                <div class="col-md-6 col-xl-4">
+                    <div class="package-card">
+
+                        <!-- Image -->
+                        <div class="package-image">
+                            @if (!string.IsNullOrEmpty(package.ImagePath))
+                            {
+                                <img src="@package.ImagePath" alt="@package.Destination" />
+                            }
+                            else
+                            {
+                                <div class="d-flex align-items-center justify-content-center bg-light h-100">
+                                    <i class="fa-solid fa-image fa-4x text-muted"></i>
+                                </div>
+                            }
+                            <div class="overlay"></div>
+
+                            <!-- Badges -->
+                            <div class="package-badges">
+                                @if (discount != null)
+                                {
+                                    <span class="badge-pill badge-deal">
+                                        <i class="fa-solid fa-fire me-1"></i>@(percentOff > 0 ? $"-{percentOff}%" : "DEAL")
+                                    </span>
+                                }
+                                @if (userWaiting != null)
+                                {
+                                    <span class="badge-pill badge-waiting">
+                                        <i class="fa-solid fa-clock me-1"></i>#@userWaiting.PositionInQueue
+                                    </span>
+                                }
+                                <span class="badge-pill badge-type">@package.Type</span>
+                                <span class="badge-pill badge-rooms">
+                                    <i class="fa-solid fa-bed me-1"></i>@package.AvailableRooms
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="package-content">
+                            <h5 class="package-title">@package.Destination</h5>
+                            <div class="package-country">
+                                <i class="fa-solid fa-location-dot me-1"></i>@package.Country
+                            </div>
+
+                            <p class="package-description">@package.TripDescription</p>
+
+                            <!-- Price -->
+                            <div class="mb-3">
+                                @if (discount != null)
+                                {
+                                    <span class="package-price">@finalPrice.ToString("N0")₪</span>
+                                    <span class="package-price-old ms-2">@(discount.OriginalPrice > 0 ? discount.OriginalPrice : package.Price)₪</span>
+                                }
+                                else
+                                {
+                                    <span class="package-price">@package.Price.ToString("N0")₪</span>
+                                }
+                            </div>
+
+                            <!-- Info -->
+                            <div class="package-info">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="package-info-item">
+                                            <i style="background: var(--primary-gradient);"><i class="fa-solid fa-calendar"></i></i>
+                                            <span>@package.StartDate.ToString("MMM dd")</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="package-info-item">
+                                            <i style="background: var(--success-gradient);"><i class="fa-solid fa-calendar-check"></i></i>
+                                            <span>@package.EndDate.ToString("MMM dd")</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="package-info-item">
+                                            <i style="background: var(--info-gradient);"><i class="fa-solid fa-bed"></i></i>
+                                            <span>@package.AvailableRooms Rooms</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="package-info-item">
+                                            <i style="background: var(--warning-gradient);"><i class="fa-solid fa-user"></i></i>
+                                            <span>@(package.AgeLimit.HasValue ? $"{package.AgeLimit}+" : "All ages")</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="d-grid gap-2">
+                                <a href="@Url.Action("Book", "Trips", new { id = package.Id })" class="btn btn-book">
+                                    <i class="fa-solid fa-eye me-2"></i>View Details & Book
+                                </a>
+                                <div class="d-flex gap-2">
+                                    <form method="post" action="@Url.Action("QuickAddToCart", "Trips")" class="flex-grow-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@package.Id" />
+                                        <button type="submit" class="btn btn-cart w-100">
+                                            <i class="fa-solid fa-cart-plus me-1"></i>Add to Cart
+                                        </button>
+                                    </form>
+                                    <form method="post" action="@Url.Action("BuyNow", "Trips")" class="flex-grow-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@package.Id" />
+                                        <button type="submit" class="btn btn-buy w-100">
+                                            <i class="fa-solid fa-bolt me-1"></i>Buy Now
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

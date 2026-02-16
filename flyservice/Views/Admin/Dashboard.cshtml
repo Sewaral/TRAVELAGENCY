@@ -1,0 +1,203 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<style>
+    body {
+        background: #f6f8fb;
+    }
+
+    .admin-hero {
+        background: linear-gradient(135deg, #4FACFE, #00f2fe);
+        border-radius: 22px;
+        padding: 26px;
+        color: white;
+        box-shadow: 0 12px 30px rgba(0,0,0,.12);
+    }
+
+        .admin-hero h2 {
+            margin: 0;
+            font-weight: 800;
+        }
+
+        .admin-hero p {
+            margin: 0;
+            opacity: .95;
+        }
+
+    .action-card {
+        border: 0;
+        border-radius: 18px;
+        box-shadow: 0 10px 25px rgba(0,0,0,.08);
+        transition: transform .18s ease, box-shadow .18s ease;
+        overflow: hidden;
+        height: 100%;
+        background: white;
+    }
+
+        .action-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 35px rgba(0,0,0,.12);
+        }
+
+    .action-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: white;
+        margin-bottom: 10px;
+    }
+
+    .icon-blue {
+        background: linear-gradient(135deg, #4FACFE, #00f2fe);
+    }
+
+    .icon-green {
+        background: linear-gradient(135deg, #00b09b, #96c93d);
+    }
+
+    .icon-orange {
+        background: linear-gradient(135deg, #f7971e, #ffd200);
+        color: #1f1f1f;
+    }
+
+    .icon-dark {
+        background: linear-gradient(135deg, #232526, #414345);
+    }
+
+    .icon-purple {
+        background: linear-gradient(135deg, #7F00FF, #E100FF);
+    }
+
+    .btn-soft {
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 10px 14px;
+    }
+
+    .muted {
+        color: #6c757d;
+        font-size: .95rem;
+    }
+</style>
+
+<div class="container mt-4">
+
+    <!-- HERO -->
+    <div class="admin-hero mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h2>Admin Dashboard</h2>
+                <p class="mt-1">Manage packages, users, waiting list, and reviews easily.</p>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a href="/Trips/Shop" class="btn btn-light btn-soft">🛍️ Preview Shop</a>
+                <a href="/Admin/Logout" class="btn btn-danger btn-soft">🚪 Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="row g-3">
+
+        <!-- Packages -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card action-card p-3">
+                <div class="card-body">
+                    <div class="action-icon icon-blue">🧳</div>
+                    <h5 class="fw-bold mb-1">Manage Packages</h5>
+                    <p class="muted mb-3">Create, edit, delete packages and manage each package’s discount from its page.</p>
+
+                    <div class="d-grid gap-2">
+                        <a href="/TravelPackages" class="btn btn-outline-primary btn-soft">📋 Packages List</a>
+                        <a href="/TravelPackages/Create" class="btn btn-primary btn-soft">➕ Add New Package</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card action-card p-3">
+                <div class="card-body">
+                    <div class="action-icon icon-green">👤</div>
+                    <h5 class="fw-bold mb-1">Users Management</h5>
+                    <p class="muted mb-3">View users, add new user, block/activate, and check booking/order history.</p>
+
+                    <div class="d-grid gap-2">
+                        <a href="/AdminUsers" class="btn btn-success btn-soft">👥 Open Users</a>
+                        <a href="/AdminUsers/Create" class="btn btn-outline-success btn-soft">➕ Add New User</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Waiting List -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card action-card p-3">
+                <div class="card-body">
+                    <div class="action-icon icon-orange">⏳</div>
+                    <h5 class="fw-bold mb-1">Waiting List</h5>
+                    <p class="muted mb-3">Monitor waiting list entries and track who is in queue.</p>
+
+                    <div class="d-grid gap-2">
+                        <a href="/Trips/WaitingListDisplay" class="btn btn-warning btn-soft">📃 View Waiting List</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reviews & Feedback (NEW) -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card action-card p-3">
+                <div class="card-body">
+                    <div class="action-icon icon-purple">⭐</div>
+                    <h5 class="fw-bold mb-1">Reviews & Feedback</h5>
+                    <p class="muted mb-3">Approve / delete trip reviews and “What users think” feedback.</p>
+
+                    <div class="d-grid gap-2">
+                        <a href="/AdminReviews" class="btn btn-outline-dark btn-soft">🛡️ Manage Reviews</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Orders (NEW) -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card action-card p-3">
+                <div class="card-body">
+                    <div class="action-icon icon-dark">📦</div>
+                    <h5 class="fw-bold mb-1">Customer Orders</h5>
+                    <p class="muted mb-3">View all bookings, track active trips, and monitor cancellations.</p>
+
+                    <div class="d-grid gap-2">
+                        <a href="/Admin/Orders" class="btn btn-dark btn-soft">📊 View All Orders</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card action-card p-3">
+                <div class="card-body">
+                    <div class="action-icon icon-dark">⚡</div>
+                    <h5 class="fw-bold mb-1">Quick Navigation</h5>
+                    <p class="muted mb-3">Fast links for demo & testing.</p>
+
+                    <div class="d-grid gap-2">
+                        <a href="/TravelPackages" class="btn btn-outline-dark btn-soft">Go to Packages</a>
+                        <a href="/AdminUsers" class="btn btn-outline-dark btn-soft">Go to Users</a>
+                        <a href="/AdminReviews" class="btn btn-outline-dark btn-soft">Go to Reviews</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

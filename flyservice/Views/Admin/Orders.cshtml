@@ -1,0 +1,436 @@
+@model IEnumerable<flyservice.Models.Order>
+@using flyservice.Models
+
+@{
+    ViewData["Title"] = "Customer Orders";
+    var filter = ViewBag.Filter as string ?? "all";
+    var totalOrders = ViewBag.TotalOrders as int? ?? 0;
+    var activeOrders = ViewBag.ActiveOrders as int? ?? 0;
+    var cancelledOrders = ViewBag.CancelledOrders as int? ?? 0;
+    var completedOrders = ViewBag.CompletedOrders as int? ?? 0;
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+        min-height: 100vh;
+    }
+
+    .admin-header {
+        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        color: white;
+        border-radius: 24px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 20px 60px rgba(44, 62, 80, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .admin-header::before {
+        content: "";
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
+        background-size: 30px 30px;
+        animation: float-bg 20s linear infinite;
+    }
+
+    @@keyframes float-bg {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(30px, 30px); }
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: linear-gradient(180deg, #667eea, #764ba2);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(102, 126, 234, 0.15);
+    }
+
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .stat-icon.total {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+
+    .stat-icon.active {
+        background: linear-gradient(135deg, #56ab2f, #a8e063);
+        color: white;
+    }
+
+    .stat-icon.cancelled {
+        background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+        color: white;
+    }
+
+    .stat-icon.completed {
+        background: linear-gradient(135deg, #4facfe, #00f2fe);
+        color: white;
+    }
+
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+    }
+
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .filter-pills {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+
+    .filter-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 50px;
+        border: 2px solid #e8ecf1;
+        background: white;
+        color: #6c757d;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        margin: 0.25rem;
+    }
+
+    .filter-pill:hover {
+        border-color: #667eea;
+        color: #667eea;
+        transform: translateY(-2px);
+    }
+
+    .filter-pill.active {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-color: #667eea;
+        color: white;
+    }
+
+    .order-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        transition: all 0.3s ease;
+    }
+
+    .order-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(0,0,0,.12);
+    }
+
+    .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #f8f9fa;
+        margin-bottom: 1rem;
+    }
+
+    .order-id {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .badge-custom {
+        padding: 8px 16px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .badge-active {
+        background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+        color: #2e7d32;
+    }
+
+    .badge-cancelled {
+        background: linear-gradient(135deg, #fff0f0, #ffe8e8);
+        color: #e74c3c;
+    }
+
+    .badge-completed {
+        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+        color: #1976d2;
+    }
+
+    .order-item {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .order-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .destination-name {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .trip-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+
+    .trip-info-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .empty-state {
+        background: white;
+        border-radius: 20px;
+        padding: 4rem;
+        text-align: center;
+        box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+
+    .empty-icon {
+        font-size: 5rem;
+        color: #cbd5e0;
+        margin-bottom: 1.5rem;
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="admin-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="fw-bold mb-1">📊 Customer Orders</h2>
+                <p class="mb-0 opacity-90">Manage and track all customer bookings</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="@Url.Action("Dashboard", "Admin")" class="btn btn-light">
+                    <i class="fa-solid fa-home me-2"></i>Dashboard
+                </a>
+                <a href="@Url.Action("Logout", "Admin")" class="btn btn-outline-light">
+                    <i class="fa-solid fa-sign-out me-2"></i>Logout
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon total">
+                <i class="fa-solid fa-clipboard-list"></i>
+            </div>
+            <div class="stat-number">@totalOrders</div>
+            <div class="stat-label">Total Orders</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon active">
+                <i class="fa-solid fa-plane-departure"></i>
+            </div>
+            <div class="stat-number">@activeOrders</div>
+            <div class="stat-label">Active Bookings</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon cancelled">
+                <i class="fa-solid fa-ban"></i>
+            </div>
+            <div class="stat-number">@cancelledOrders</div>
+            <div class="stat-label">Cancelled Orders</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon completed">
+                <i class="fa-solid fa-check-circle"></i>
+            </div>
+            <div class="stat-number">@completedOrders</div>
+            <div class="stat-label">Completed Trips</div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-pills">
+        <div class="d-flex flex-wrap align-items-center">
+            <span class="me-3 fw-bold text-muted">Filter:</span>
+            <a href="@Url.Action("Orders", new { filter = "all" })" class="filter-pill @(filter == "all" ? "active" : "")">
+                <i class="fa-solid fa-list"></i>All Orders
+            </a>
+            <a href="@Url.Action("Orders", new { filter = "active" })" class="filter-pill @(filter == "active" ? "active" : "")">
+                <i class="fa-solid fa-plane"></i>Active
+            </a>
+            <a href="@Url.Action("Orders", new { filter = "cancelled" })" class="filter-pill @(filter == "cancelled" ? "active" : "")">
+                <i class="fa-solid fa-ban"></i>Cancelled
+            </a>
+            <a href="@Url.Action("Orders", new { filter = "completed" })" class="filter-pill @(filter == "completed" ? "active" : "")">
+                <i class="fa-solid fa-check"></i>Completed
+            </a>
+        </div>
+    </div>
+
+    <!-- Orders List -->
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fa-solid fa-inbox"></i>
+            </div>
+            <h4 class="fw-bold mb-2">No orders found</h4>
+            <p class="text-muted">Orders matching this filter will appear here.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var order in Model)
+        {
+            var now = DateTime.Now;
+            var hasActiveTrips = order.OrderItems.Any(oi => 
+                oi.TravelPackage != null && 
+                !oi.IsCancelled && 
+                oi.TravelPackage.EndDate > now);
+            var hasCancelledTrips = order.OrderItems.Any(oi => oi.IsCancelled);
+            var allCompleted = order.OrderItems.All(oi => 
+                oi.TravelPackage != null && 
+                oi.TravelPackage.EndDate <= now);
+
+            var statusBadge = hasActiveTrips ? "badge-active" : (hasCancelledTrips ? "badge-cancelled" : "badge-completed");
+            var statusText = hasActiveTrips ? "Active" : (hasCancelledTrips ? "Cancelled" : "Completed");
+            var statusIcon = hasActiveTrips ? "plane" : (hasCancelledTrips ? "ban" : "check-circle");
+
+            <div class="order-card">
+                <div class="order-header">
+                    <div>
+                        <div class="order-id">Order #@order.Id</div>
+                        <div class="text-muted small mt-1">
+                            <i class="fa-solid fa-user me-1"></i>
+                            <strong>@order.User?.Username</strong> (@order.User?.Email)
+                        </div>
+                        <div class="text-muted small">
+                            <i class="fa-solid fa-calendar me-1"></i>
+                            Booked on @order.OrderDate.ToString("MMM dd, yyyy 'at' HH:mm")
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge-custom @statusBadge">
+                            <i class="fa-solid fa-@statusIcon me-1"></i>@statusText
+                        </span>
+                        <div class="text-muted small mt-2">
+                            <strong>Total:</strong> @order.TotalAmount.ToString("N2") ₪
+                        </div>
+                    </div>
+                </div>
+
+                <div class="order-items">
+                    @foreach (var item in order.OrderItems)
+                    {
+                        if (item.TravelPackage != null)
+                        {
+                            var isPast = item.TravelPackage.EndDate <= now;
+                            var itemStatusClass = item.IsCancelled ? "text-danger" : (isPast ? "text-muted" : "text-success");
+                            var itemStatusIcon = item.IsCancelled ? "ban" : (isPast ? "check" : "clock");
+                            var itemStatusText = item.IsCancelled ? "Cancelled" : (isPast ? "Completed" : "Upcoming");
+
+                            <div class="order-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="destination-name">
+                                            <i class="fa-solid fa-location-dot me-2" style="color: #667eea;"></i>
+                                            @item.TravelPackage.Destination
+                                        </div>
+                                        <div class="trip-info">
+                                            <div class="trip-info-item">
+                                                <i class="fa-solid fa-flag"></i>
+                                                @item.TravelPackage.Country
+                                            </div>
+                                            <div class="trip-info-item">
+                                                <i class="fa-solid fa-calendar-check"></i>
+                                                @item.TravelPackage.StartDate.ToString("MMM dd") - @item.TravelPackage.EndDate.ToString("MMM dd, yyyy")
+                                            </div>
+                                            <div class="trip-info-item">
+                                                <i class="fa-solid fa-door-open"></i>
+                                                @item.NumberOfRooms Room(s)
+                                            </div>
+                                            <div class="trip-info-item">
+                                                <i class="fa-solid fa-users"></i>
+                                                @item.NumberOfPeople People
+                                            </div>
+                                            <div class="trip-info-item">
+                                                <i class="fa-solid fa-tag"></i>
+                                                @item.TravelPackage.Type
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #667eea;">
+                                            @item.Price.ToString("N2") ₪
+                                        </div>
+                                        <small class="@itemStatusClass fw-bold">
+                                            <i class="fa-solid fa-@itemStatusIcon me-1"></i>
+                                            @itemStatusText
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>

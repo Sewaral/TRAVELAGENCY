@@ -1,0 +1,395 @@
+@using flyservice.Models
+@{
+    ViewData["Title"] = "Home";
+    var feedbacks = ViewData["ApprovedFeedbacks"] as List<SiteFeedback> ?? new();
+    var packages = ViewData["TravelPackages"] as List<TravelPackage> ?? new();
+}
+
+<style>
+    /* HERO */
+    .hero {
+        height: 100%;
+        background: linear-gradient(135deg, #2FA4F7, #2FA4F7);
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+        /* Decorative dots */
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255,255,255,.25) 1px, transparent 1px);
+            background-size: 18px 18px;
+            opacity: .25;
+        }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .travel-image {
+        background-size: cover;
+        background-position: center;
+    }
+
+    .hero h1 {
+        font-size: 3.2rem;
+        font-weight: 800;
+        color: white;
+    }
+
+    .hero p {
+        color: #eaf3ff;
+        font-size: 1.1rem;
+        max-width: 480px;
+    }
+
+    /* Buttons */
+    .hero .btn {
+        border-radius: 50px;
+        padding: 14px 36px;
+        font-weight: 600;
+    }
+
+    /* Image */
+    .hero img {
+        max-width: 100%;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    @@keyframes float {
+        0%,100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-12px);
+        }
+    }
+
+    /* Responsive */
+    @@media (max-width: 992px) {
+        .hero h1 {
+            font-size: 2.4rem;
+            text-align: center;
+        }
+
+        .hero p {
+            text-align: center;
+            margin: auto;
+        }
+    }
+
+    /* Featured trips */
+    .featured-section-title {
+        font-weight: 700;
+        font-size: 1.6rem;
+    }
+
+    .chip-filter {
+        border-radius: 999px;
+        padding: 6px 18px;
+        border: 1px solid #d0e3ff;
+        background: #ffffff;
+        color: #0d6efd;
+        font-size: .9rem;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+        .chip-filter.active,
+        .chip-filter:hover {
+            background: #0d6efd;
+            color: #fff;
+            border-color: #0d6efd;
+        }
+
+    .home-package-card {
+        border-radius: 18px;
+        overflow: hidden;
+        transition: all .25s ease;
+    }
+
+        .home-package-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0,0,0,.12);
+        }
+
+    .home-package-img {
+        height: 190px;
+        object-fit: cover;
+        width: 100%;
+    }
+
+    .home-package-description {
+        font-size: .9rem;
+        color: #6c757d;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* Feedback cards */
+    .feedback-section-title {
+        font-weight: 700;
+        font-size: 1.5rem;
+    }
+
+    .feedback-card {
+        border-radius: 18px;
+        background: linear-gradient(135deg, #ffffff, #f4f7ff);
+        border: none;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .feedback-card::before {
+            content: "“";
+            position: absolute;
+            top: -30px;
+            right: 16px;
+            font-size: 80px;
+            color: rgba(59, 130, 246, 0.15);
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+    .feedback-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+
+    .feedback-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #60a5fa, #2563eb);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        font-size: 1rem;
+    }
+
+    .feedback-rating {
+        color: #f59e0b;
+        font-size: .9rem;
+    }
+
+    .feedback-comment {
+        font-size: .9rem;
+        color: #4b5563;
+    }
+</style>
+
+<section class="hero mb-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <!-- TEXT -->
+            <div class="col-lg-6 hero-content text-white">
+                <h1 class="mb-3">
+                    Take memories,<br />leave only footprints
+                </h1>
+
+                <p class="mb-4">
+                    Discover beautiful destinations with Fly Service.
+                    Simple booking, secure travel, unforgettable experiences.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="/Auth/Login" class="btn btn-light shadow">
+                        <i class="fas fa-sign-in-alt me-2"></i>User Login
+                    </a>
+
+                    <a href="/Auth/Register" class="btn btn-outline-light shadow">
+                        <i class="fas fa-user-plus me-2"></i>Register
+                    </a>
+
+                    <a href="/Admin/Login" class="btn btn-danger shadow">
+                        <i class="fas fa-user-shield me-2"></i>Admin
+                    </a>
+                </div>
+            </div>
+
+            <!-- IMAGE -->
+            <div class="col-lg-6 text-center mt-5 mt-lg-0">
+                <img src="~/sewarph/hero-travel.png" alt="Travel Illustration">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURED TRIPS PREVIEW -->
+<section class="pb-5">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h3 class="featured-section-title mb-1">Featured trips</h3>
+                <p class="text-muted mb-0" style="font-size:.95rem;">
+                    Quick preview of our upcoming packages. Use the chips to filter by category.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="chip-filter active" data-type="all">All</button>
+                @foreach (var type in Enum.GetValues(typeof(PackageType)).Cast<PackageType>())
+                {
+                    <button type="button" class="chip-filter" data-type="@type">@type</button>
+                }
+            </div>
+        </div>
+
+        <div class="row g-4" id="home-packages-grid">
+            @if (!packages.Any())
+            {
+                <div class="col-12 text-muted">
+                    No trips are available yet. Please check again soon.
+                </div>
+            }
+            else
+            {
+                foreach (var p in packages)
+                {
+                    var discount = ViewData[$"ActiveDiscount_{p.Id}"] as Discount;
+                    decimal displayPrice = discount?.NewPrice ?? p.Price;
+
+                    <div class="col-md-6 col-lg-4 home-package-item" data-type="@p.Type">
+                        <div class="card home-package-card h-100">
+                            <img src="@p.ImagePath" alt="@p.Destination" class="home-package-img" />
+                            <div class="card-body d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <h5 class="fw-bold mb-0">@p.Destination</h5>
+                                    <span class="badge bg-light text-primary">@p.Type</span>
+                                </div>
+                                <p class="text-muted small mb-1">
+                                    <i class="fas fa-map-marker-alt me-1"></i>@p.Country
+                                </p>
+                                <p class="home-package-description mb-2">@p.TripDescription</p>
+
+                                <div class="small text-muted mb-2">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    @p.StartDate.ToShortDateString() - @p.EndDate.ToShortDateString()
+                                </div>
+
+                                <div class="mb-3">
+                                    @if (discount != null && discount.OriginalPrice > 0 && discount.OriginalPrice > discount.NewPrice)
+                                    {
+                                        <span class="text-muted me-2" style="text-decoration:line-through;">
+                                            @discount.OriginalPrice.ToString("0.00")₪
+                                        </span>
+                                    }
+                                    <span class="fw-bold text-success">@displayPrice.ToString("0.00")₪</span>
+                                </div>
+
+                                <div class="mt-auto d-flex gap-2">
+                                    <a href="@Url.Action("Shop", "Trips", new { search = p.Destination })"
+                                       class="btn btn-outline-primary btn-sm flex-fill">
+                                        <i class="fas fa-search me-1"></i>View in shop
+                                    </a>
+                                    <a href="@Url.Action("Book", "Trips", new { id = p.Id })"
+                                       class="btn btn-primary btn-sm flex-fill">
+                                        <i class="fas fa-plane-departure me-1"></i>Book now
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</section>
+
+<!-- FEEDBACK SECTION (READ-ONLY ON HOME) -->
+<section class="py-5" style="background:#f6f8fb;">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="feedback-section-title mb-1">What users think</h3>
+                <p class="text-muted mb-0" style="font-size:.9rem;">
+                    Real reviews from travelers who used Fly Service.
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            @if (!feedbacks.Any())
+            {
+                <div class="col-12 text-muted">No public feedback yet.</div>
+            }
+            else
+            {
+                @foreach (var f in feedbacks)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card feedback-card h-100">
+                            <div class="card-body">
+                                <div class="feedback-header">
+                                    <div class="feedback-avatar">
+                                        @(string.IsNullOrEmpty(f.User?.Username) ? "U" : f.User.Username.Substring(0,1).ToUpper())
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">
+                                            @(f.User != null ? f.User.Username : "User")
+                                        </div>
+                                        <div class="text-muted" style="font-size:.8rem;">
+                                            @f.CreatedAt.ToString("yyyy-MM-dd")
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="feedback-rating mb-1">
+                                    @for (int i = 0; i < f.Rating; i++)
+                                    {
+                                        @Html.Raw("★")
+                                    }
+                                    @for (int i = f.Rating; i < 5; i++)
+                                    {
+                                        @Html.Raw("☆")
+                                    }
+                                </div>
+
+                                <div class="feedback-comment">
+                                    @f.Comment
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</section>
+
+<script>
+    (function () {
+        const chips = document.querySelectorAll(".chip-filter");
+        const items = document.querySelectorAll(".home-package-item");
+
+        chips.forEach(chip => {
+            chip.addEventListener("click", () => {
+                const type = chip.getAttribute("data-type");
+
+                chips.forEach(c => c.classList.remove("active"));
+                chip.classList.add("active");
+
+                items.forEach(card => {
+                    const cardType = card.getAttribute("data-type");
+                    if (type === "all" || cardType === type) {
+                        card.classList.remove("d-none");
+                    } else {
+                        card.classList.add("d-none");
+                    }
+                });
+            });
+        });
+    })();
+</script>

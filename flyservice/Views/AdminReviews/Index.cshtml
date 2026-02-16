@@ -1,0 +1,560 @@
+@using flyservice.Models
+@{
+    ViewData["Title"] = "Reviews & Feedback";
+    var tripReviews = ViewData["TripReviews"] as List<TripReview> ?? new();
+    var siteFeedbacks = ViewData["SiteFeedbacks"] as List<SiteFeedback> ?? new();
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --card-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        --card-shadow-hover: 0 20px 60px rgba(0,0,0,0.12);
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+        min-height: 100vh;
+    }
+
+    /* Header Section */
+    .admin-header {
+        background: var(--primary-gradient);
+        border-radius: 24px;
+        padding: 2rem 2.5rem;
+        color: white;
+        box-shadow: var(--card-shadow);
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .admin-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 400px;
+        height: 400px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50%;
+    }
+
+    .admin-header h2 {
+        font-size: 2.2rem;
+        font-weight: 800;
+        margin: 0;
+        position: relative;
+        z-index: 1;
+    }
+
+    .btn-back-modern {
+        background: rgba(255,255,255,0.2);
+        color: white;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-radius: 12px;
+        padding: 0.6rem 1.5rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+        position: relative;
+        z-index: 1;
+    }
+
+    .btn-back-modern:hover {
+        background: rgba(255,255,255,0.3);
+        border-color: rgba(255,255,255,0.5);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    }
+
+    /* Card Styling */
+    .review-card {
+        background: white;
+        border-radius: 24px;
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .review-card:hover {
+        box-shadow: var(--card-shadow-hover);
+        transform: translateY(-4px);
+    }
+
+    .review-card-header {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid #e8ecff;
+    }
+
+    .review-card-header h5 {
+        color: #667eea;
+        font-weight: 700;
+        font-size: 1.3rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .review-card-header h5 i {
+        font-size: 1.5rem;
+    }
+
+    .review-card-body {
+        padding: 2rem;
+    }
+
+    /* Table Styling */
+    .table-modern {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+    }
+
+    .table-modern thead {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    .table-modern thead th {
+        padding: 1.2rem 1rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        border: none;
+        position: relative;
+    }
+
+    .table-modern thead th:first-child {
+        border-top-left-radius: 16px;
+    }
+
+    .table-modern thead th:last-child {
+        border-top-right-radius: 16px;
+    }
+
+    .table-modern tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid #f0f4ff;
+    }
+
+    .table-modern tbody tr:hover {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        transform: scale(1.01);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+    }
+
+    .table-modern tbody tr:last-child td:first-child {
+        border-bottom-left-radius: 16px;
+    }
+
+    .table-modern tbody tr:last-child td:last-child {
+        border-bottom-right-radius: 16px;
+    }
+
+    .table-modern tbody td {
+        padding: 1.25rem 1rem;
+        vertical-align: middle;
+        color: #2d3748;
+        font-size: 0.95rem;
+    }
+
+    /* Rating Badge */
+    .rating-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(135deg, #fff4e6 0%, #ffe8cc 100%);
+        color: #f59e0b;
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        border: 2px solid #fbbf24;
+    }
+
+    .rating-badge i {
+        font-size: 1.1rem;
+    }
+
+    /* Rating Colors */
+    .rating-5 { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #059669; border-color: #10b981; }
+    .rating-4 { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); color: #2563eb; border-color: #3b82f6; }
+    .rating-3 { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #d97706; border-color: #f59e0b; }
+    .rating-2 { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); color: #dc2626; border-color: #ef4444; }
+    .rating-1 { background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); color: #9333ea; border-color: #a855f7; }
+
+    /* Comment Text */
+    .comment-text {
+        max-width: 320px;
+        color: #4a5568;
+        font-size: 0.9rem;
+        line-height: 1.6;
+        word-wrap: break-word;
+    }
+
+    .comment-text-small {
+        max-width: 220px;
+        color: #4a5568;
+        font-size: 0.9rem;
+        line-height: 1.6;
+        word-wrap: break-word;
+    }
+
+    /* Date Badge */
+    .date-badge {
+        background: linear-gradient(135deg, #f0f4ff 0%, #e8ecff 100%);
+        color: #667eea;
+        padding: 0.4rem 0.9rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    /* User Badge */
+    .user-badge {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        color: #2d3748;
+        padding: 0.5rem 1rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .user-badge i {
+        color: #667eea;
+        font-size: 0.9rem;
+    }
+
+    /* Destination Badge */
+    .destination-badge {
+        background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+        color: #0369a1;
+        padding: 0.5rem 1rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .destination-badge i {
+        color: #0284c7;
+        font-size: 0.9rem;
+    }
+
+    /* Action Button */
+    .btn-delete-modern {
+        background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+        color: #dc2626;
+        border: 2px solid #fca5a5;
+        border-radius: 10px;
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+        font-size: 0.85rem;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-delete-modern:hover {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        color: white;
+        border-color: #dc2626;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(220, 38, 38, 0.3);
+    }
+
+    .btn-delete-modern i {
+        font-size: 0.9rem;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: #9ca3af;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .empty-state p {
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    /* Statistics Badges */
+    .stat-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(135deg, #f0f4ff 0%, #e8ecff 100%);
+        color: #667eea;
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-left: auto;
+    }
+
+    /* Responsive */
+    @@media (max-width: 991px) {
+        .review-card {
+            margin-bottom: 2rem;
+        }
+
+        .admin-header {
+            padding: 1.5rem;
+        }
+
+        .admin-header h2 {
+            font-size: 1.8rem;
+        }
+
+        .review-card-body {
+            padding: 1.5rem;
+        }
+
+        .table-modern tbody td {
+            padding: 1rem 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .comment-text, .comment-text-small {
+            max-width: 200px;
+            font-size: 0.85rem;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .admin-header {
+            padding: 1.25rem;
+        }
+
+        .admin-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .review-card-header {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .review-card-body {
+            padding: 1.25rem;
+        }
+
+        .table-modern thead th {
+            padding: 0.75rem 0.5rem;
+            font-size: 0.7rem;
+        }
+
+        .table-modern tbody td {
+            padding: 0.75rem 0.5rem;
+            font-size: 0.85rem;
+        }
+    }
+</style>
+
+<div class="container mt-4">
+    <!-- Header -->
+    <div class="admin-header d-flex justify-content-between align-items-center">
+        <h2>
+            <i class="fa-solid fa-star"></i> Reviews & Feedback
+        </h2>
+        <a class="btn btn-back-modern" href="@Url.Action("Dashboard", "Admin")">
+            <i class="fa-solid fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Trip Reviews Section -->
+        <div class="col-lg-7">
+            <div class="review-card">
+                <div class="review-card-header">
+                    <h5>
+                        <i class="fa-solid fa-plane"></i> Trip Reviews
+                        @if (tripReviews.Any())
+                        {
+                            <span class="stat-badge ms-auto">
+                                <i class="fa-solid fa-list"></i> @tripReviews.Count() Total
+                            </span>
+                        }
+                    </h5>
+                </div>
+                <div class="review-card-body">
+                    @if (!tripReviews.Any())
+                    {
+                        <div class="empty-state">
+                            <i class="fa-solid fa-inbox"></i>
+                            <p>No reviews yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-modern mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Trip</th>
+                                        <th>User</th>
+                                        <th>Rating</th>
+                                        <th>Comment</th>
+                                        <th>Date</th>
+                                        <th style="width:120px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var r in tripReviews)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="destination-badge">
+                                                    <i class="fa-solid fa-map-marker-alt"></i>
+                                                    @r.TravelPackage?.Destination
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="user-badge">
+                                                    <i class="fa-solid fa-user"></i>
+                                                    @r.User?.Username
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="rating-badge rating-@r.Rating">
+                                                    <i class="fa-solid fa-star"></i>
+                                                    @r.Rating
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="comment-text">
+                                                    @r.Comment
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="date-badge">
+                                                    <i class="fa-solid fa-calendar"></i>
+                                                    @r.CreatedAt.ToString("MMM dd, yyyy")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <form method="post" action="@Url.Action("DeleteTripReview")" style="margin: 0;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@r.Id" />
+                                                    <button type="submit" class="btn btn-delete-modern btn-sm" onclick="return confirm('Are you sure you want to delete this review?');">
+                                                        <i class="fa-solid fa-trash"></i> Delete
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Site Feedback Section -->
+        <div class="col-lg-5">
+            <div class="review-card">
+                <div class="review-card-header">
+                    <h5>
+                        <i class="fa-solid fa-comments"></i> Site Feedback
+                        @if (siteFeedbacks.Any())
+                        {
+                            <span class="stat-badge ms-auto">
+                                <i class="fa-solid fa-list"></i> @siteFeedbacks.Count() Total
+                            </span>
+                        }
+                    </h5>
+                </div>
+                <div class="review-card-body">
+                    @if (!siteFeedbacks.Any())
+                    {
+                        <div class="empty-state">
+                            <i class="fa-solid fa-inbox"></i>
+                            <p>No feedback yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-modern mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Rating</th>
+                                        <th>Comment</th>
+                                        <th>Date</th>
+                                        <th style="width:120px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var f in siteFeedbacks)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="user-badge">
+                                                    <i class="fa-solid fa-user"></i>
+                                                    @(f.User != null ? f.User.Username : "Guest")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="rating-badge rating-@f.Rating">
+                                                    <i class="fa-solid fa-star"></i>
+                                                    @f.Rating
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="comment-text-small">
+                                                    @f.Comment
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="date-badge">
+                                                    <i class="fa-solid fa-calendar"></i>
+                                                    @f.CreatedAt.ToString("MMM dd, yyyy")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <form method="post" action="@Url.Action("DeleteSiteFeedback")" style="margin: 0;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@f.Id" />
+                                                    <button type="submit" class="btn btn-delete-modern btn-sm" onclick="return confirm('Are you sure you want to delete this feedback?');">
+                                                        <i class="fa-solid fa-trash"></i> Delete
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

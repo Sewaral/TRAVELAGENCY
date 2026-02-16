@@ -1,0 +1,38 @@
+﻿@{
+    ViewData["Title"] = "Database Check";
+}
+
+<div class="container mt-4">
+    <h2>Database Status</h2>
+
+    <div class="card mt-3">
+        <div class="card-body">
+            <h5 class="card-title">Connection Status</h5>
+            <p class="card-text">
+                <strong>Can Connect:</strong>
+                @if (ViewBag.CanConnect)
+                {
+                    <span class="badge bg-success">YES ✓</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger">NO ✗</span>
+                }
+            </p>
+
+            <p class="card-text">
+                <strong>Travel Packages:</strong>
+                <span class="badge bg-info">@ViewBag.PackagesCount</span>
+            </p>
+
+            <p class="card-text">
+                <strong>Discounts:</strong>
+                <span class="badge bg-info">@ViewBag.DiscountsCount</span>
+            </p>
+        </div>
+    </div>
+
+    <a href="@Url.Action("Index")" class="btn btn-primary mt-3">
+        Back to Discounts
+    </a>
+</div>

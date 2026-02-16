@@ -1,0 +1,86 @@
+﻿@{
+    ViewData["Title"] = "Database Debug";
+}
+
+<div class="container mt-4">
+    <h2 class="text-danger mb-4"><i class="fas fa-bug"></i> Database Debug Information</h2>
+
+    <div class="card shadow mb-4">
+        <div class="card-header bg-warning">
+            <h5 class="mb-0">Connection Status</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="alert @(ViewBag.DatabaseExists ? "alert-success" : "alert-danger")">
+                        <strong>Database Connection:</strong>
+                        @(ViewBag.DatabaseExists ? "CONNECTED ✓" : "DISCONNECTED ✗")
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-info">
+                        <strong>Travel Packages:</strong> @ViewBag.PackagesCount
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-info">
+                        <strong>Discounts:</strong> @ViewBag.DiscountsCount
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (ViewBag.RecentDiscounts != null)
+    {
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Recent Discounts (Last 5)</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Package</th>
+                            <th>Original Price</th>
+                            <th>New Price</th>
+                            <th>End Date</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var discount in ViewBag.RecentDiscounts)
+                        {
+                            <tr>
+                                <td>@discount.Id</td>
+                                <td>@discount.TravelPackage?.Destination</td>
+                                <td>$@discount.OriginalPrice.ToString("N2")</td>
+                                <td><strong class="text-success">$@discount.NewPrice.ToString("N2")</strong></td>
+                                <td>@discount.EndDate.ToString("MMM dd, yyyy")</td>
+                                <td>@discount.CreatedDate.ToString("MMM dd, yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger mt-4">
+            <h5>Error:</h5>
+            <pre>@ViewBag.Error</pre>
+        </div>
+    }
+
+    <div class="mt-4">
+        <a href="@Url.Action("Index")" class="btn btn-primary">
+            <i class="fas fa-arrow-left"></i> Back to Discounts
+        </a>
+        <a href="@Url.Action("Make", new { id = 1 })" class="btn btn-success">
+            <i class="fas fa-plus"></i> Test Create Discount
+        </a>
+    </div>
+</div>

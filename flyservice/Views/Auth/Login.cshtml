@@ -1,0 +1,148 @@
+﻿@{
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    body {
+        background: #4FACFE;
+    }
+
+    .login-wrapper {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 950px;
+        background: #fff;
+        border-radius: 20px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        box-shadow: 0 20px 60px rgba(0,0,0,.15);
+    }
+
+    /* LEFT IMAGE */
+    .login-image {
+        background: linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.3)), url('/sewarph/login-travel.png') center/cover no-repeat;
+        color: white;
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+        .login-image h2 {
+            font-weight: 700;
+        }
+
+    /* RIGHT FORM */
+    .login-form {
+        padding: 50px;
+    }
+
+        .login-form h2 {
+            color: #4FACFE;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .login-form p {
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+    .form-control {
+        height: 48px;
+        border-radius: 10px;
+    }
+
+    .btn-login {
+        background: #4FACFE;
+        color: white;
+        border-radius: 30px;
+        padding: 12px;
+        font-weight: 600;
+        width: 100%;
+        border: none;
+    }
+
+        .btn-login:hover {
+            background: #2f8df7;
+        }
+
+    .social-login button {
+        border-radius: 10px;
+    }
+
+    @@media(max - width: 768px)
+
+    {
+        .login-card
+
+    {
+        grid-template-columns: 1fr;
+    }
+
+    .login-image {
+        display: none;
+    }
+
+    }
+</style>
+
+<div class="login-wrapper">
+    <div class="login-card">
+
+        <!-- LEFT -->
+        <div class="login-image">
+            <div>
+                <h2>Travelista Tours</h2>
+                <p>Travel is the only purchase that enriches you.</p>
+            </div>
+            <small>© Fly Service</small>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="login-form">
+            <h2>Welcome</h2>
+            <p>Login with your Email</p>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">@ViewBag.Error</div>
+            }
+
+            <form method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <input type="email" name="email" class="form-control" placeholder="Email" required />
+                </div>
+
+                <div class="mb-3">
+                    <input type="password" name="password" class="form-control" placeholder="Password" required />
+                </div>
+
+               
+
+                <button class="btn-login mb-3">LOGIN</button>
+
+                <div class="text-center mb-3">OR</div>
+
+            
+
+                <div class="text-center mt-4">
+                    Don’t have an account?
+                    <a href="/Auth/Register" class="text-primary fw-bold">Register Now</a>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>

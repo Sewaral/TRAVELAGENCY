@@ -1,0 +1,156 @@
+﻿@model flyservice.Models.BookingViewModel
+@{
+    ViewData["Title"] = $"Book {Model.Destination}";
+    int maxRooms = Model.AvailableRooms > 0 ? Model.AvailableRooms : 1; // fallback 1
+}
+
+<div class="container mt-4">
+    <h2>Book: @Model.Destination</h2>
+
+    @if (!Model.CanBook || Model.AvailableRooms == 0)
+    {
+        <div class="alert alert-warning">
+            <strong>Warning!</strong> Only @Model.AvailableRooms rooms available.
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Booking Details</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddToCart" method="post">
+                        <input type="hidden" asp-for="PackageId" />
+
+                        <div class="mb-3">
+                            <label asp-for="NumberOfPeople" class="form-label">Number of People *</label>
+                            <input asp-for="NumberOfPeople" id="NumberOfPeople" class="form-control"
+                                   min="1" max="@(maxRooms * 2)" value="@(Model.NumberOfPeople > 0 ? Model.NumberOfPeople : 1)" />
+                            <span asp-validation-for="NumberOfPeople" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="NumberOfRooms" class="form-label">Number of Rooms *</label>
+                            <input asp-for="NumberOfRooms" id="NumberOfRooms" class="form-control"
+                                   min="1" max="@maxRooms" value="@(Model.NumberOfRooms > 0 ? Model.NumberOfRooms : 1)" />
+                            <small class="text-muted">@Model.AvailableRooms rooms available</small>
+                            <span asp-validation-for="NumberOfRooms" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ExtraRooms" class="form-label">Extra Rooms (Optional)</label>
+                            <input asp-for="ExtraRooms" id="ExtraRooms" class="form-control" min="0" max="5" value="@(Model.ExtraRooms)" />
+                            <small class="text-muted">Extra rooms for storage or privacy</small>
+                            <span asp-validation-for="ExtraRooms" class="text-danger"></span>
+                        </div>
+
+                        <div id="capacityWarning" class="alert alert-warning d-none"></div>
+
+                        <div class="alert alert-info">
+                            <h5>Price Summary</h5>
+                            <p>
+                                Base Price: $@(Model.HasActiveDiscount? Model.DiscountedPrice: Model.BasePrice) per room<br>
+                                Extra Room Price: $@Model.ExtraRoomPrice per extra room<br>
+                                <strong>Total: $<span id="totalPrice">@Model.TotalPrice</span></strong><br>
+                                <small>For @Model.NumberOfRooms room(s) + @Model.ExtraRooms extra room(s)</small>
+                            </p>
+                            @if (Model.HasActiveDiscount)
+                            {
+                                <p class="text-success">
+                                    <i class="bi bi-tag"></i> Discount active until @Model.DiscountEndDate?.ToString("d")
+                                </p>
+                            }
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100" @(Model.AvailableRooms == 0 ? "disabled" : "")>Add to Cart</button>
+                        <a asp-action="Shop" class="btn btn-outline-secondary w-100 mt-2">Back to Trips</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">Pricing Details</h4>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <tr>
+                            <td>Standard Price:</td>
+                            <td class="text-end">$@Model.BasePrice/room</td>
+                        </tr>
+                        @if (Model.HasActiveDiscount)
+                        {
+                            <tr class="table-success">
+                                <td>Discounted Price:</td>
+                                <td class="text-end">$@Model.DiscountedPrice/room</td>
+                            </tr>
+                        }
+                        <tr>
+                            <td>Extra Room Price:</td>
+                            <td class="text-end">$@Model.ExtraRoomPrice/room</td>
+                        </tr>
+                        <tr>
+                            <td>Available Rooms:</td>
+                            <td class="text-end">@Model.AvailableRooms</td>
+                        </tr>
+                        <tr>
+                            <td>Room Capacity:</td>
+                            <td class="text-end">2 people/room</td>
+                        </tr>
+                    </table>
+
+                    <div class="alert alert-warning">
+                        <h6><i class="bi bi-info-circle"></i> Important Notes:</h6>
+                        <ul class="mb-0">
+                            <li>Each room accommodates up to 2 people</li>
+                            <li>Extra rooms are for additional space/storage</li>
+                            <li>Prices are per room, per booking</li>
+                            <li>Inventory updates in real-time</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function calculateTotal() {
+            let numberOfRooms = parseInt($('#NumberOfRooms').val());
+            let extraRooms = parseInt($('#ExtraRooms').val());
+            let numberOfPeople = parseInt($('#NumberOfPeople').val());
+
+            // Fallbacks
+            if (isNaN(numberOfRooms) || numberOfRooms < 1) numberOfRooms = 1;
+            if (isNaN(extraRooms) || extraRooms < 0) extraRooms = 0;
+            if (isNaN(numberOfPeople) || numberOfPeople < 1) numberOfPeople = 1;
+
+            const basePrice = @(Model.HasActiveDiscount? Model.DiscountedPrice: Model.BasePrice);
+            const extraPrice = @Model.ExtraRoomPrice;
+
+            // Validate capacity
+            const maxPeople = numberOfRooms * 2;
+            if (numberOfPeople > maxPeople) {
+                $('#capacityWarning').removeClass('d-none').html(`
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Capacity Exceeded!</strong> Maximum ${maxPeople} people for ${numberOfRooms} room(s).
+                    Please reduce travelers or add more rooms.
+                `);
+            } else {
+                $('#capacityWarning').addClass('d-none').html('');
+            }
+
+            const total = (numberOfRooms * basePrice) + (extraRooms * extraPrice);
+            $('#totalPrice').text(total.toFixed(2));
+        }
+
+        $('#NumberOfRooms, #ExtraRooms, #NumberOfPeople').on('change input', calculateTotal);
+        $(document).ready(calculateTotal);
+    </script>
+}

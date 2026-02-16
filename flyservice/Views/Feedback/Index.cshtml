@@ -1,0 +1,125 @@
+﻿@{
+    ViewData["Title"] = "Rate the System";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+<style>
+    body { background:#f6f8fb; }
+
+    .page-wrap { max-width: 920px; margin: 0 auto; }
+
+    .hero-card {
+        border: 0;
+        border-radius: 22px;
+        background: linear-gradient(135deg,#4FACFE,#00f2fe);
+        color: white;
+        box-shadow: 0 14px 35px rgba(0,0,0,.12);
+        overflow: hidden;
+    }
+
+    .soft-card {
+        border: 0;
+        border-radius: 18px;
+        box-shadow: 0 10px 25px rgba(0,0,0,.08);
+    }
+
+    .btn-pill { border-radius:999px; font-weight:700; padding:12px 18px; }
+
+    .rating-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255,255,255,.18);
+        border: 1px solid rgba(255,255,255,.25);
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+    }
+
+    .form-control, .form-select {
+        border-radius: 14px;
+        padding: 12px 14px;
+    }
+
+    textarea.form-control { min-height: 120px; }
+
+    /* IMPORTANT: Razor interprets '', so we write @@media */
+    @@media (max-width: 768px) {
+        .btn-pill { width: 100%; }
+    }
+</style>
+
+<div class="container mt-4 page-wrap">
+
+    <div class="card hero-card mb-4">
+        <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h2 class="fw-bold mb-1">Rate the System</h2>
+                <div class="opacity-90">Tell us how your experience was — we use your feedback to improve.</div>
+                <div class="mt-3 rating-badge">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    Your feedback is published after admin approval
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a class="btn btn-light btn-pill" href="@Url.Action("Shop","Trips")">
+                    <i class="fa-solid fa-arrow-left me-2"></i> Back to Shop
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <div class="card soft-card">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">
+                <i class="fa-solid fa-star me-2 text-warning"></i> Share your opinion
+            </h5>
+            <div class="text-muted mb-4">A short review helps make FlyService better for everyone.</div>
+
+            <form method="post" action="@Url.Action("Submit","Feedback")">
+                @Html.AntiForgeryToken()
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Rating</label>
+                        <select class="form-select" name="rating" required>
+                            <option value="5">★★★★★ (5)</option>
+                            <option value="4">★★★★☆ (4)</option>
+                            <option value="3">★★★☆☆ (3)</option>
+                            <option value="2">★★☆☆☆ (2)</option>
+                            <option value="1">★☆☆☆☆ (1)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-9">
+                        <label class="form-label fw-bold">Comment</label>
+                        <textarea class="form-control"
+                                  name="comment"
+                                  placeholder="Tell us what you liked and what to improve..."
+                                  required></textarea>
+                    </div>
+
+                    <div class="col-12 d-grid mt-2">
+                        <button type="submit" class="btn btn-warning btn-pill btn-lg">
+                            <i class="fa-solid fa-paper-plane me-2"></i> Send Feedback
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</div>
